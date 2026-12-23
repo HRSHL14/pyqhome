@@ -77,7 +77,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full px-3.5 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+        className={`w-full px-3.5 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 cursor-pointer ${
           isActive || open
             ? darkMode
               ? 'bg-[#151b28] border-amber-500/80 text-amber-400'
@@ -163,7 +163,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                           key={opt.value}
                           type="button"
                           onClick={() => toggleValue(opt.value)}
-                          className={`w-full px-2.5 py-1.5 rounded-lg text-left text-sm flex items-start justify-between gap-2.5 transition-colors cursor-pointer ${
+                          className={`w-full px-2.5 py-1.5 rounded-lg text-left text-sm flex items-start justify-between gap-2.5 cursor-pointer ${
                             checked
                               ? darkMode
                                 ? 'bg-amber-500/15 text-amber-300'

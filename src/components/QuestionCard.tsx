@@ -72,7 +72,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
               type="button"
               onClick={() => onClearAttempt(question.id)}
               disabled={!isAnswered}
-              className={`px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1 border transition-colors ${
+              className={`px-2 py-1 rounded-lg text-xs font-medium flex items-center gap-1 border ${
                 isAnswered
                   ? darkMode
                     ? 'border-[#2b364d] text-slate-300 hover:text-amber-400 hover:border-amber-500/50 cursor-pointer'
@@ -91,7 +91,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
           <button
             type="button"
             onClick={() => onToggleBookmark(question.id)}
-            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-lg cursor-pointer ${
               isBookmarked
                 ? 'text-amber-400 bg-amber-500/10'
                 : darkMode

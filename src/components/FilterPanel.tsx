@@ -125,7 +125,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <button
             type="button"
             onClick={onOpenProgress}
-            className={`hidden sm:flex px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`hidden sm:flex px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium items-center gap-1.5 cursor-pointer ${
               darkMode
                 ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
@@ -137,7 +137,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <button
             type="button"
             onClick={onOpenMocktests}
-            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
               darkMode
                 ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
@@ -149,7 +149,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <button
             type="button"
             onClick={onOpenNotebook}
-            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
               darkMode
                 ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
@@ -177,7 +177,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             value={filters.search}
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
             placeholder="Search questions or topics..."
-            className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm outline-none transition-all ${
+            className={`w-full pl-10 pr-10 py-2.5 rounded-xl border text-sm outline-none ${
               darkMode
                 ? 'bg-[#0d121c] border-[#252f42] focus:border-amber-500 text-slate-100 placeholder:text-slate-500'
                 : 'bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900 placeholder:text-slate-400'

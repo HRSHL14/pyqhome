@@ -40,7 +40,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors ${
+      className={`sticky top-0 z-40 border-b backdrop-blur-md ${
         darkMode
           ? 'bg-[#0d111a]/90 border-[#1e2636] text-slate-100'
           : 'bg-white/90 border-slate-200 text-slate-900'
@@ -72,7 +72,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={item.id}
                 onClick={() => onSelectTab(item.id)}
-                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   isActive
                     ? darkMode
                       ? 'bg-white text-[#0b0e14] shadow-sm font-semibold'
@@ -122,7 +122,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onToggleDarkMode}
-            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border cursor-pointer ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300 hover:text-white hover:border-slate-600'
                 : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
@@ -135,7 +135,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onResetProgress}
-            className={`p-2 rounded-lg border transition-colors cursor-pointer ${
+            className={`p-2 rounded-lg border cursor-pointer ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300 hover:text-rose-400 hover:border-rose-500/40'
                 : 'bg-slate-100 border-slate-200 text-slate-700 hover:text-rose-600'
