@@ -71,6 +71,7 @@ export function App() {
 
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const deferredSearch = useDeferredValue(filters.search);
+  const [randomIds, setRandomIds] = useState<number[] | null>(null);
   const [visibleCount, setVisibleCount] = useState(25);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -240,25 +241,48 @@ export function App() {
     setVisibleCount(25);
   }, [filters.exams, filters.years, filters.subjects, filters.themes, filters.microthemes, filters.unattemptedOnly, deferredSearch]);
 
+  const handleFiltersChange = useCallback((next: FilterState) => {
+    setRandomIds(null);
+    setFilters(next);
+  }, []);
+
+  const handlePickRandom15 = useCallback(() => {
+    const pool = filteredQuestions.length > 0 ? filteredQuestions : ALL_QUESTIONS;
+    const copy = [...pool];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    setRandomIds(copy.slice(0, 15).map((q) => q.id));
+  }, [filteredQuestions]);
+
+  const displayedQuestions = useMemo(() => {
+    if (!randomIds) return filteredQuestions;
+    const byId = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
+    return randomIds
+      .map((id) => byId.get(id))
+      .filter((q): q is NonNullable<typeof q> => Boolean(q));
+  }, [randomIds, filteredQuestions]);
+
   // Automatically reveal more questions as user scrolls down
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || visibleCount >= filteredQuestions.length) return;
+    if (!el || visibleCount >= displayedQuestions.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((c) => Math.min(filteredQuestions.length, c + 25));
+          setVisibleCount((c) => Math.min(displayedQuestions.length, c + 25));
         }
       },
       { rootMargin: '400px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [visibleCount, filteredQuestions.length]);
+  }, [visibleCount, displayedQuestions.length]);
 
   const visibleQuestions = useMemo(
-    () => filteredQuestions.slice(0, visibleCount),
-    [filteredQuestions, visibleCount]
+    () => displayedQuestions.slice(0, visibleCount),
+    [displayedQuestions, visibleCount]
   );
 
   const handleSelectOption = useCallback((qId: number, optIdx: number) => {
@@ -311,23 +335,58 @@ export function App() {
           <>
             <FilterPanel
               filters={filters}
-              onChange={setFilters}
+              onChange={handleFiltersChange}
               examGroups={examGroups}
               yearGroups={yearGroups}
               subjectGroups={subjectGroups}
               themeGroups={themeGroups}
               microthemeGroups={microthemeGroups}
-              resultCount={filteredQuestions.length}
+              resultCount={displayedQuestions.length}
               onStartTestFromFiltered={() => setActiveTab('tests')}
-              onClearAll={() => setFilters(INITIAL_FILTERS)}
+              onClearAll={() => {
+                setRandomIds(null);
+                setFilters(INITIAL_FILTERS);
+              }}
               onOpenProgress={() => setActiveTab('analytics')}
               onOpenMocktests={() => setActiveTab('tests')}
               onOpenNotebook={() => setActiveTab('notebook')}
+              onPickRandom15={handlePickRandom15}
+              isRandomMode={randomIds !== null}
               darkMode={darkMode}
             />
 
+            {randomIds !== null && (
+              <div
+                className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm ${
+                  darkMode
+                    ? 'bg-amber-500/10 border-amber-500/35 text-amber-300'
+                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                }`}
+              >
+                <span>
+                  Showing <strong>{displayedQuestions.length} random questions</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePickRandom15}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs cursor-pointer"
+                  >
+                    Reshuffle 15
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRandomIds(null)}
+                    className="px-2.5 py-1 rounded-lg border border-amber-500/40 text-xs font-medium hover:bg-amber-500/10 cursor-pointer"
+                  >
+                    Exit Random
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Question List */}
-            {filteredQuestions.length === 0 ? (
+            {displayedQuestions.length === 0 ? (
               <div
                 className={`rounded-2xl border p-10 text-center ${
                   darkMode
@@ -360,7 +419,7 @@ export function App() {
                     darkMode={darkMode}
                   />
                 ))}
-                {visibleCount < filteredQuestions.length && (
+                {visibleCount < displayedQuestions.length && (
                   <div ref={loadMoreRef} className="py-4 text-center text-xs text-slate-400">
                     Loading more questions...
                   </div>
@@ -373,7 +432,7 @@ export function App() {
         {activeTab === 'tests' && (
           <TestMode
             allQuestions={ALL_QUESTIONS}
-            filteredQuestions={filteredQuestions}
+            filteredQuestions={displayedQuestions}
             darkMode={darkMode}
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}

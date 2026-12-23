@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ClipboardList,
   BookMarked,
+  Shuffle,
 } from 'lucide-react';
 import { MultiSelectDropdown, type DropdownGroup } from './MultiSelectDropdown';
 
@@ -37,6 +38,8 @@ interface FilterPanelProps {
   onOpenProgress: () => void;
   onOpenMocktests: () => void;
   onOpenNotebook: () => void;
+  onPickRandom15: () => void;
+  isRandomMode: boolean;
   darkMode: boolean;
 }
 
@@ -54,6 +57,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   onOpenProgress,
   onOpenMocktests,
   onOpenNotebook,
+  onPickRandom15,
+  isRandomMode,
   darkMode,
 }) => {
   const hasActiveFilters =
@@ -99,11 +104,28 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         </div>
 
         {/* Right Utility Action Tabs */}
-        <div className="hidden sm:flex items-end gap-1.5">
+        <div className="flex flex-wrap items-end gap-1.5">
+          <button
+            type="button"
+            onClick={onPickRandom15}
+            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+              isRandomMode
+                ? darkMode
+                  ? 'bg-amber-500/15 border-amber-500/60 text-amber-400 font-semibold'
+                  : 'bg-amber-50 border-amber-500 text-amber-800 font-semibold'
+                : darkMode
+                ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
+            }`}
+            title="Pick 15 random questions from current filter"
+          >
+            <Shuffle className="w-3.5 h-3.5 text-amber-400" />
+            <span>Random 15</span>
+          </button>
           <button
             type="button"
             onClick={onOpenProgress}
-            className={`px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`hidden sm:flex px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium items-center gap-1.5 transition-colors cursor-pointer ${
               darkMode
                 ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
                 : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white'
