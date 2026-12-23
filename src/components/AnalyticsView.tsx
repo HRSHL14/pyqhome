@@ -1,5 +1,5 @@
-import React from 'react';
-import { BarChart3, CheckCircle2, XCircle, Target } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { ArrowRight } from 'lucide-react';
 import type { Question, Subject } from '../types/question';
 
 interface AnalyticsViewProps {
@@ -25,143 +25,366 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
   darkMode,
   onPracticeSubject,
 }) => {
-  let totalAttempted = 0;
-  let totalCorrect = 0;
-  let totalWrong = 0;
+  const stats = useMemo(() => {
+    let totalAttempted = 0;
+    let totalCorrect = 0;
+    let totalWrong = 0;
+    let totalKeyPending = 0;
 
-  const subjectStats = SUBJECTS.map((sub) => {
-    const subQs = questions.filter((q) => q.subject === sub);
-    let attempted = 0;
-    let correct = 0;
-    let wrong = 0;
+    const bySubject = new Map<
+      Subject,
+      { total: number; attempted: number; correct: number; wrong: number }
+    >();
+    const byYear = new Map<
+      number,
+      { total: number; attempted: number; correct: number; wrong: number }
+    >();
+    const byTheme = new Map<
+      string,
+      { subject: Subject; theme: string; attempted: number; correct: number; wrong: number }
+    >();
 
-    subQs.forEach((q) => {
+    SUBJECTS.forEach((s) =>
+      bySubject.set(s, { total: 0, attempted: 0, correct: 0, wrong: 0 })
+    );
+
+    questions.forEach((q) => {
+      const sub = bySubject.get(q.subject);
+      if (sub) sub.total++;
+
+      if (!byYear.has(q.year)) {
+        byYear.set(q.year, { total: 0, attempted: 0, correct: 0, wrong: 0 });
+      }
+      const yr = byYear.get(q.year)!;
+      yr.total++;
+
       const sel = attempts[q.id];
-      if (sel !== undefined) {
-        attempted++;
-        if (q.correctOption !== undefined) {
-          if (sel === q.correctOption) correct++;
-          else wrong++;
-        }
+      if (sel === undefined) return;
+
+      totalAttempted++;
+      if (sub) sub.attempted++;
+      yr.attempted++;
+
+      const themeKey = `${q.subject}::${q.theme}`;
+      if (!byTheme.has(themeKey)) {
+        byTheme.set(themeKey, {
+          subject: q.subject,
+          theme: q.theme,
+          attempted: 0,
+          correct: 0,
+          wrong: 0,
+        });
+      }
+      const th = byTheme.get(themeKey)!;
+      th.attempted++;
+
+      if (q.correctOption === undefined) {
+        totalKeyPending++;
+      } else if (sel === q.correctOption) {
+        totalCorrect++;
+        if (sub) sub.correct++;
+        yr.correct++;
+        th.correct++;
+      } else {
+        totalWrong++;
+        if (sub) sub.wrong++;
+        yr.wrong++;
+        th.wrong++;
       }
     });
 
-    totalAttempted += attempted;
-    totalCorrect += correct;
-    totalWrong += wrong;
+    const netScore = totalCorrect - totalWrong * 0.25;
+    const checked = totalCorrect + totalWrong;
+    const accuracy = checked > 0 ? Math.round((totalCorrect / checked) * 100) : 0;
+    const coveragePct =
+      questions.length > 0 ? Math.round((totalAttempted / questions.length) * 100) : 0;
 
-    const checked = correct + wrong;
-    const accuracy = checked > 0 ? Math.round((correct / checked) * 100) : 0;
+    const subjectRows = SUBJECTS.map((subject) => {
+      const s = bySubject.get(subject)!;
+      const sChecked = s.correct + s.wrong;
+      const sAcc = sChecked > 0 ? Math.round((s.correct / sChecked) * 100) : null;
+      const sNet = s.correct - s.wrong * 0.25;
+      const sCov = s.total > 0 ? Math.round((s.attempted / s.total) * 100) : 0;
+      return { subject, ...s, accuracy: sAcc, net: sNet, coveragePct: sCov };
+    });
+
+    const yearRows = Array.from(byYear.entries())
+      .sort((a, b) => b[0] - a[0])
+      .map(([year, y]) => {
+        const yChecked = y.correct + y.wrong;
+        const yAcc = yChecked > 0 ? Math.round((y.correct / yChecked) * 100) : null;
+        const yNet = y.correct - y.wrong * 0.25;
+        return { year, ...y, accuracy: yAcc, net: yNet };
+      });
+
+    const weakThemes = Array.from(byTheme.values())
+      .filter((t) => t.wrong > 0)
+      .sort((a, b) => {
+        const accA = a.correct / (a.correct + a.wrong);
+        const accB = b.correct / (b.correct + b.wrong);
+        if (accA !== accB) return accA - accB;
+        return b.wrong - a.wrong;
+      })
+      .slice(0, 5)
+      .map((t) => ({
+        ...t,
+        accuracy: Math.round((t.correct / (t.correct + t.wrong)) * 100),
+      }));
+
+    const attemptedSubjects = subjectRows.filter((r) => r.accuracy !== null);
+    const weakestSubject =
+      attemptedSubjects.length > 0
+        ? [...attemptedSubjects].sort((a, b) => (a.accuracy ?? 0) - (b.accuracy ?? 0))[0]
+        : null;
+    const strongestSubject =
+      attemptedSubjects.length > 0
+        ? [...attemptedSubjects].sort((a, b) => (b.accuracy ?? 0) - (a.accuracy ?? 0))[0]
+        : null;
 
     return {
-      subject: sub,
-      total: subQs.length,
-      attempted,
-      correct,
-      wrong,
+      totalAttempted,
+      totalCorrect,
+      totalWrong,
+      totalKeyPending,
+      netScore,
       accuracy,
+      coveragePct,
+      subjectRows,
+      yearRows,
+      weakThemes,
+      weakestSubject,
+      strongestSubject,
     };
-  });
+  }, [questions, attempts]);
 
-  const overallChecked = totalCorrect + totalWrong;
-  const overallAccuracy =
-    overallChecked > 0 ? Math.round((totalCorrect / overallChecked) * 100) : 0;
+  const cardClass = darkMode
+    ? 'bg-[#111622] border-[#232b3d] text-slate-100'
+    : 'bg-white border-slate-200 text-slate-900';
+
+  const subtleBoxClass = darkMode
+    ? 'bg-[#0d121c] border-[#1f2937]'
+    : 'bg-slate-50 border-slate-200';
+
+  const borderMuted = darkMode ? 'border-[#1e2636]' : 'border-slate-200';
 
   return (
-    <div className="space-y-5">
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3.5">
-        {[
-          {
-            label: 'Attempted',
-            value: `${totalAttempted} / ${questions.length}`,
-            icon: <Target className="w-5 h-5 text-amber-400" />,
-          },
-          {
-            label: 'Correct',
-            value: String(totalCorrect),
-            icon: <CheckCircle2 className="w-5 h-5 text-emerald-400" />,
-          },
-          {
-            label: 'Incorrect',
-            value: String(totalWrong),
-            icon: <XCircle className="w-5 h-5 text-rose-400" />,
-          },
-          {
-            label: 'Accuracy',
-            value: `${overallAccuracy}%`,
-            icon: <BarChart3 className="w-5 h-5 text-sky-400" />,
-          },
-        ].map((card) => (
-          <div
-            key={card.label}
-            className={`rounded-2xl border p-4 flex items-center justify-between ${
-              darkMode
-                ? 'bg-[#131824] border-[#1f2937] text-slate-100'
-                : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div>
-              <div className="text-xs text-slate-400 mb-1">{card.label}</div>
-              <div className="text-2xl font-bold">{card.value}</div>
-            </div>
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                darkMode ? 'bg-white/5' : 'bg-slate-100'
-              }`}
+    <div className="space-y-4">
+      {/* Compact Overview Strip */}
+      <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+        <div
+          className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderMuted}`}
+        >
+          <div>
+            <h2 className="text-base font-bold">Performance Analytics</h2>
+            <p className="text-xs text-slate-400">
+              Based on {stats.totalAttempted} attempted PYQs (+1 / −0.25 marking)
+            </p>
+          </div>
+          {stats.weakestSubject && (
+            <button
+              type="button"
+              onClick={() => onPracticeSubject(stats.weakestSubject!.subject)}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs flex items-center gap-1.5 cursor-pointer"
             >
-              {card.icon}
+              <span>Revise {stats.weakestSubject.subject}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-700/20">
+          <div className="p-4">
+            <div className="text-xs text-slate-400">Coverage</div>
+            <div className="text-2xl font-bold mt-0.5 tabular-nums">
+              {stats.totalAttempted}
+              <span className="text-sm font-normal text-slate-400"> / {questions.length}</span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1">{stats.coveragePct}% of bank</div>
+          </div>
+
+          <div className="p-4">
+            <div className="text-xs text-slate-400">Net Score</div>
+            <div className="text-2xl font-bold mt-0.5 tabular-nums text-amber-400">
+              {stats.netScore.toFixed(2)}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              {stats.totalCorrect} right • {stats.totalWrong} wrong
             </div>
           </div>
-        ))}
+
+          <div className="p-4">
+            <div className="text-xs text-slate-400">Accuracy</div>
+            <div className="text-2xl font-bold mt-0.5 tabular-nums">
+              {stats.totalCorrect + stats.totalWrong > 0 ? `${stats.accuracy}%` : '—'}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              {stats.totalKeyPending > 0
+                ? `${stats.totalKeyPending} key pending`
+                : 'Verified answers'}
+            </div>
+          </div>
+
+          <div className="p-4">
+            <div className="text-xs text-slate-400">Strongest</div>
+            <div className="text-base font-bold mt-1 truncate">
+              {stats.strongestSubject ? stats.strongestSubject.subject : '—'}
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              {stats.strongestSubject
+                ? `${stats.strongestSubject.accuracy}% accuracy`
+                : 'Attempt questions to track'}
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Subject Breakdown */}
-      <div
-        className={`rounded-2xl border p-5 ${
-          darkMode
-            ? 'bg-[#131824] border-[#1f2937] text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
-        }`}
-      >
-        <h3 className="text-base font-bold mb-4">Subject-wise Performance</h3>
-        <div className="space-y-4">
-          {subjectStats.map((st) => {
-            const pct = st.total > 0 ? Math.round((st.attempted / st.total) * 100) : 0;
-            return (
-              <div key={st.subject} className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{st.subject}</span>
-                    <span className="text-xs text-slate-400">
-                      ({st.attempted}/{st.total} attempted)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="text-emerald-400 font-medium">✓ {st.correct}</span>
-                    <span className="text-rose-400 font-medium">✗ {st.wrong}</span>
-                    <span className="text-sky-400 font-semibold">{st.accuracy}% acc</span>
+      {/* Subject-wise Performance Table */}
+      <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+        <div className={`px-5 py-3 border-b ${borderMuted}`}>
+          <h3 className="text-sm font-bold">Subject-wise Breakdown</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs sm:text-sm text-left">
+            <thead>
+              <tr
+                className={`border-b text-[11px] uppercase tracking-wider text-slate-400 ${borderMuted}`}
+              >
+                <th className="py-2.5 px-5 font-semibold">Subject</th>
+                <th className="py-2.5 px-3 font-semibold w-40 hidden md:table-cell">Coverage</th>
+                <th className="py-2.5 px-2 text-center font-semibold">Attempted</th>
+                <th className="py-2.5 px-2 text-center font-semibold">✓</th>
+                <th className="py-2.5 px-2 text-center font-semibold">✗</th>
+                <th className="py-2.5 px-2 text-right font-semibold">Net</th>
+                <th className="py-2.5 px-3 text-right font-semibold">Acc</th>
+                <th className="py-2.5 px-4 text-right font-semibold" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-700/15">
+              {stats.subjectRows.map((row) => (
+                <tr
+                  key={row.subject}
+                  className={darkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}
+                >
+                  <td className="py-2.5 px-5 font-medium">{row.subject}</td>
+                  <td className="py-2.5 px-3 hidden md:table-cell">
+                    <div
+                      className={`h-1.5 rounded-full overflow-hidden ${
+                        darkMode ? 'bg-[#1d2536]' : 'bg-slate-200'
+                      }`}
+                    >
+                      <div
+                        className="h-full bg-amber-500"
+                        style={{ width: `${row.coveragePct}%` }}
+                      />
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-2 text-center tabular-nums text-slate-400">
+                    {row.attempted}/{row.total}
+                  </td>
+                  <td className="py-2.5 px-2 text-center tabular-nums text-emerald-500 font-medium">
+                    {row.correct}
+                  </td>
+                  <td className="py-2.5 px-2 text-center tabular-nums text-rose-500 font-medium">
+                    {row.wrong}
+                  </td>
+                  <td className="py-2.5 px-2 text-right tabular-nums font-medium">
+                    {row.attempted > 0 ? row.net.toFixed(2) : '—'}
+                  </td>
+                  <td className="py-2.5 px-3 text-right tabular-nums font-semibold">
+                    {row.accuracy !== null ? `${row.accuracy}%` : '—'}
+                  </td>
+                  <td className="py-2.5 px-4 text-right">
                     <button
-                      onClick={() => onPracticeSubject(st.subject)}
-                      className="text-amber-400 hover:text-amber-300 underline underline-offset-2 cursor-pointer"
+                      type="button"
+                      onClick={() => onPracticeSubject(row.subject)}
+                      className="text-xs font-medium text-amber-500 hover:text-amber-400 cursor-pointer"
                     >
                       Practice
                     </button>
-                  </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Year-wise & Weak Topics Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Year-wise */}
+        <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+          <div className={`px-5 py-3 border-b ${borderMuted}`}>
+            <h3 className="text-sm font-bold">Year-wise Performance</h3>
+          </div>
+          <div className="divide-y divide-slate-700/15">
+            {stats.yearRows.map((yr) => (
+              <div
+                key={yr.year}
+                className="px-5 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
+              >
+                <div>
+                  <span className="font-semibold tabular-nums">{yr.year}</span>
+                  <span className="text-slate-400 text-xs ml-2">
+                    {yr.attempted}/{yr.total} attempted
+                  </span>
                 </div>
-                <div
-                  className={`h-2 rounded-full overflow-hidden ${
-                    darkMode ? 'bg-[#1e2638]' : 'bg-slate-200'
-                  }`}
-                >
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-500 to-orange-500 transition-all duration-300"
-                    style={{ width: `${pct}%` }}
-                  />
+                <div className="flex items-center gap-3 tabular-nums text-xs">
+                  <span className="text-emerald-500">✓ {yr.correct}</span>
+                  <span className="text-rose-500">✗ {yr.wrong}</span>
+                  <span className="font-semibold w-14 text-right">
+                    {yr.attempted > 0 ? `${yr.net.toFixed(1)} net` : '—'}
+                  </span>
+                  <span className="text-slate-400 w-9 text-right">
+                    {yr.accuracy !== null ? `${yr.accuracy}%` : '—'}
+                  </span>
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
+        </div>
+
+        {/* Weak Themes to Revise */}
+        <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+          <div className={`px-5 py-3 border-b ${borderMuted}`}>
+            <h3 className="text-sm font-bold">Weakest Themes to Revise</h3>
+          </div>
+          <div className="p-4">
+            {stats.weakThemes.length === 0 ? (
+              <div
+                className={`rounded-xl border p-6 text-center text-xs text-slate-400 ${subtleBoxClass}`}
+              >
+                Incorrectly answered themes will appear here to guide your revision.
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {stats.weakThemes.map((wt) => (
+                  <div
+                    key={`${wt.subject}-${wt.theme}`}
+                    className={`rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 ${subtleBoxClass}`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium truncate">{wt.theme}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {wt.subject} • {wt.correct} right, {wt.wrong} wrong
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs font-semibold tabular-nums text-rose-500">
+                        {wt.accuracy}%
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onPracticeSubject(wt.subject)}
+                        className="text-xs text-amber-500 hover:text-amber-400 font-medium cursor-pointer"
+                      >
+                        Practice
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
