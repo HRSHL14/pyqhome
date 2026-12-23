@@ -1,5 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { Analytics } from '@vercel/analytics/react';
 import { ALL_QUESTIONS } from './data/questions';
 import type { NavTab, Subject } from './types/question';
 import { Navbar } from './components/Navbar';
@@ -407,6 +408,7 @@ export function App() {
         )}
       </main>
       <SpeedInsights />
+      <Analytics />
     </div>
   );
 }
