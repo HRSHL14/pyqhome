@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Menu,
   X,
+  AlertCircle,
 } from 'lucide-react';
 import type { NavTab } from '../types/question';
 
@@ -18,6 +19,7 @@ interface NavbarProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
   bookmarkCount: number;
+  mistakeCount: number;
   attemptedCount: number;
   totalQuestions: number;
   onResetProgress: () => void;
@@ -29,15 +31,28 @@ export const Navbar: React.FC<NavbarProps> = ({
   darkMode,
   onToggleDarkMode,
   bookmarkCount,
+  mistakeCount,
   attemptedCount,
   totalQuestions,
   onResetProgress,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navItems: { id: NavTab; label: string; icon?: React.ReactNode; badge?: number }[] = [
+  const navItems: { id: NavTab; label: string; icon?: React.ReactNode; badge?: number; badgeColor?: 'amber' | 'rose' }[] = [
     { id: 'practice', label: 'Practice' },
-    { id: 'notebook', label: 'Notebook', badge: bookmarkCount > 0 ? bookmarkCount : undefined },
+    {
+      id: 'mistakes',
+      label: 'Mistakes',
+      icon: <AlertCircle className="w-3.5 h-3.5" />,
+      badge: mistakeCount > 0 ? mistakeCount : undefined,
+      badgeColor: 'rose',
+    },
+    {
+      id: 'notebook',
+      label: 'Notebook',
+      badge: bookmarkCount > 0 ? bookmarkCount : undefined,
+      badgeColor: 'amber',
+    },
     { id: 'tests', label: 'PYQ Tests', icon: <ClipboardList className="w-4 h-4" /> },
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
   ];
@@ -98,7 +113,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {item.badge !== undefined && (
                   <span
                     className={`ml-0.5 px-1.5 rounded-full text-[11px] font-semibold ${
-                      isActive
+                      item.badgeColor === 'rose'
+                        ? isActive
+                          ? 'bg-rose-500 text-white'
+                          : darkMode
+                          ? 'bg-rose-500/20 text-rose-400'
+                          : 'bg-rose-100 text-rose-700'
+                        : isActive
                         ? 'bg-amber-500 text-white'
                         : darkMode
                         ? 'bg-amber-500/20 text-amber-400'
@@ -208,7 +229,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span>{item.label}</span>
                   </span>
                   {item.badge !== undefined && (
-                    <span className="px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">
+                    <span
+                      className={`px-1.5 rounded-full text-[10px] font-bold ${
+                        item.badgeColor === 'rose'
+                          ? 'bg-rose-500 text-white'
+                          : 'bg-amber-500 text-slate-950'
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}

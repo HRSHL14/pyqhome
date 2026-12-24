@@ -30,6 +30,7 @@ interface TestModeProps {
   bookmarks: number[];
   onToggleBookmark: (id: number) => void;
   onExitToPractice: () => void;
+  onRecordTestResults?: (wrongIds: number[], correctIds: number[]) => void;
 }
 
 type TestSource = 'year' | 'filtered';
@@ -52,6 +53,7 @@ export const TestMode: React.FC<TestModeProps> = ({
   bookmarks,
   onToggleBookmark,
   onExitToPractice,
+  onRecordTestResults,
 }) => {
   const availableYears = useMemo(
     () => Array.from(new Set(allQuestions.map((q) => q.year))).sort((a, b) => b - a),
@@ -267,6 +269,23 @@ export const TestMode: React.FC<TestModeProps> = ({
       document.exitFullscreen?.().catch(() => {});
     }
   };
+
+  // Sync CBT wrong/correct answers with Mistake Bank on submit (manual or timeout)
+  useEffect(() => {
+    if (!submitted || !onRecordTestResults) return;
+    const wrongIds: number[] = [];
+    const correctIds: number[] = [];
+    activeQuestions.forEach((q) => {
+      const sel = answers[q.id];
+      if (sel === undefined || q.correctOption === undefined) return;
+      if (sel === q.correctOption) correctIds.push(q.id);
+      else wrongIds.push(q.id);
+    });
+    if (wrongIds.length > 0 || correctIds.length > 0) {
+      onRecordTestResults(wrongIds, correctIds);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitted]);
 
   const handleBackToSetup = () => {
     if (document.fullscreenElement) {

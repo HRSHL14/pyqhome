@@ -9,11 +9,13 @@ import type { DropdownGroup } from './components/MultiSelectDropdown';
 import { QuestionCard } from './components/QuestionCard';
 import { TestMode } from './components/TestMode';
 import { NotebookView } from './components/NotebookView';
+import { MistakeBankView } from './components/MistakeBankView';
 import { AnalyticsView } from './components/AnalyticsView';
 
 const STORAGE_KEYS = {
   attempts: 'mpsc_pyq_attempts_v1',
   bookmarks: 'mpsc_pyq_bookmarks_v1',
+  mistakes: 'mpsc_pyq_mistakes_v1',
   notes: 'mpsc_pyq_notes_v1',
   darkMode: 'mpsc_pyq_dark_v1',
 };
@@ -61,6 +63,14 @@ export function App() {
     }
   });
 
+  const [mistakeIds, setMistakeIds] = useState<number[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.mistakes) || '[]');
+    } catch {
+      return [];
+    }
+  });
+
   const [notes] = useState<Record<number, string>>(() => {
     try {
       return JSON.parse(localStorage.getItem(STORAGE_KEYS.notes) || '{}');
@@ -86,6 +96,10 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.bookmarks, JSON.stringify(bookmarks));
   }, [bookmarks]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.mistakes, JSON.stringify(mistakeIds));
+  }, [mistakeIds]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(notes));
@@ -290,6 +304,38 @@ export function App() {
       if (prev[qId] !== undefined) return prev;
       return { ...prev, [qId]: optIdx };
     });
+
+    const q = ALL_QUESTIONS.find((item) => item.id === qId);
+    if (q && q.correctOption !== undefined) {
+      if (optIdx === q.correctOption) {
+        // Auto-remove from Mistake Bank when retried and answered correctly
+        setMistakeIds((prev) => (prev.includes(qId) ? prev.filter((id) => id !== qId) : prev));
+      } else {
+        // Auto-add to Mistake Bank on incorrect attempt
+        setMistakeIds((prev) => (prev.includes(qId) ? prev : [...prev, qId]));
+      }
+    }
+  }, []);
+
+  const handleRecordTestResults = useCallback((wrongIds: number[], correctIds: number[]) => {
+    setMistakeIds((prev) => {
+      const next = new Set(prev);
+      correctIds.forEach((id) => next.delete(id));
+      wrongIds.forEach((id) => next.add(id));
+      return Array.from(next);
+    });
+  }, []);
+
+  const handleResetAllMistakeAttempts = useCallback((ids: number[]) => {
+    setAttempts((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => delete next[id]);
+      return next;
+    });
+  }, []);
+
+  const handleClearMistakeBank = useCallback(() => {
+    setMistakeIds([]);
   }, []);
 
   const handleClearAttempt = useCallback((qId: number) => {
@@ -325,6 +371,7 @@ export function App() {
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         bookmarkCount={bookmarks.length}
+        mistakeCount={mistakeIds.length}
         attemptedCount={Object.keys(attempts).length}
         totalQuestions={ALL_QUESTIONS.length}
         onResetProgress={handleResetProgress}
@@ -426,6 +473,22 @@ export function App() {
           </>
         )}
 
+        {activeTab === 'mistakes' && (
+          <MistakeBankView
+            questions={ALL_QUESTIONS}
+            mistakeIds={mistakeIds}
+            attempts={attempts}
+            bookmarks={bookmarks}
+            onSelectOption={handleSelectOption}
+            onClearAttempt={handleClearAttempt}
+            onResetAllMistakeAttempts={handleResetAllMistakeAttempts}
+            onToggleBookmark={handleToggleBookmark}
+            onClearMistakeBank={handleClearMistakeBank}
+            onGoToPractice={() => setActiveTab('practice')}
+            darkMode={darkMode}
+          />
+        )}
+
         {activeTab === 'tests' && (
           <TestMode
             allQuestions={ALL_QUESTIONS}
@@ -434,6 +497,7 @@ export function App() {
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}
             onExitToPractice={() => setActiveTab('practice')}
+            onRecordTestResults={handleRecordTestResults}
           />
         )}
 

@@ -32,4 +32,4 @@ export interface Question {
   explanation?: string;
 }
 
-export type NavTab = 'practice' | 'tests' | 'notebook' | 'analytics';
+export type NavTab = 'practice' | 'mistakes' | 'tests' | 'notebook' | 'analytics';
