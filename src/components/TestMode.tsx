@@ -17,6 +17,8 @@ import {
   Minimize2,
   AlertTriangle,
   Eraser,
+  LayoutGrid,
+  X,
 } from 'lucide-react';
 import type { Question, Subject } from '../types/question';
 import { QuestionCard } from './QuestionCard';
@@ -67,6 +69,7 @@ export const TestMode: React.FC<TestModeProps> = ({
   const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
 
   const activeQuestions = useMemo(() => {
     if (testSource === 'year') {
@@ -563,11 +566,26 @@ export const TestMode: React.FC<TestModeProps> = ({
 
             <button
               type="button"
+              onClick={() => setMobilePaletteOpen(true)}
+              className={`lg:hidden p-2 rounded-lg border cursor-pointer flex items-center gap-1 text-xs font-medium ${
+                darkMode
+                  ? 'bg-[#0c1018] border-[#263044] text-slate-200'
+                  : 'bg-slate-100 border-slate-300 text-slate-800'
+              }`}
+              title="Open Question Palette"
+              aria-label="Open Question Palette"
+            >
+              <LayoutGrid className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setConfirmSubmitOpen(true)}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Submit Exam</span>
+              <span className="hidden sm:inline">Submit Exam</span>
+              <span className="sm:hidden">Submit</span>
             </button>
           </div>
         </header>
@@ -757,6 +775,71 @@ export const TestMode: React.FC<TestModeProps> = ({
             </div>
           </aside>
         </div>
+
+        {/* Mobile CBT Question Palette Sheet */}
+        {mobilePaletteOpen && (
+          <div className="fixed inset-0 z-[55] lg:hidden bg-black/65 flex items-end">
+            <div
+              className={`w-full max-h-[80vh] rounded-t-2xl border-t flex flex-col overflow-hidden ${
+                darkMode
+                  ? 'bg-[#111622] border-[#263044] text-slate-100'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className="px-4 py-3 border-b border-slate-700/30 flex items-center justify-between">
+                <span className="text-sm font-bold">
+                  Question Palette ({answeredCount}/{activeQuestions.length} answered)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobilePaletteOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                  aria-label="Close palette"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 overflow-y-auto">
+                <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
+                  {activeQuestions.map((q, idx) => {
+                    const isCurrent = idx === currentIndex;
+                    const isAnswered = answers[q.id] !== undefined;
+                    const isReview = markedReview.includes(q.id);
+                    const isVisited = visitedIds.includes(q.id);
+
+                    let btnClass = darkMode
+                      ? 'bg-[#1a2234] border-[#2b364f] text-slate-400'
+                      : 'bg-slate-100 border-slate-300 text-slate-600';
+
+                    if (isReview) {
+                      btnClass = 'bg-purple-500/20 border-purple-500 text-purple-300';
+                    } else if (isAnswered) {
+                      btnClass = 'bg-emerald-500/20 border-emerald-500 text-emerald-300';
+                    } else if (isVisited) {
+                      btnClass = 'bg-rose-500/15 border-rose-500/60 text-rose-300';
+                    }
+
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => {
+                          setCurrentIndex(idx);
+                          setMobilePaletteOpen(false);
+                        }}
+                        className={`h-9 rounded-lg border text-xs font-semibold cursor-pointer ${btnClass} ${
+                          isCurrent ? 'ring-2 ring-amber-400' : ''
+                        }`}
+                      >
+                        {q.qNo ?? q.id}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Confirm Submit Modal */}
         {confirmSubmitOpen && (

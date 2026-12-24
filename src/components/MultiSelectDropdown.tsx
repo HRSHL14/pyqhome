@@ -20,6 +20,8 @@ interface MultiSelectDropdownProps {
   selected: string[];
   onChange: (next: string[]) => void;
   darkMode: boolean;
+  /** Align popover menu on small screens to prevent horizontal overflow */
+  align?: 'left' | 'right';
 }
 
 export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
@@ -30,6 +32,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
   selected,
   onChange,
   darkMode,
+  align = 'left',
 }) => {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -103,7 +106,9 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
       {/* Popover Menu */}
       {open && (
         <div
-          className={`absolute left-0 mt-2 w-full min-w-[270px] sm:min-w-[340px] rounded-xl border shadow-2xl z-50 overflow-hidden ${
+          className={`absolute ${
+            align === 'right' ? 'right-0 sm:left-0 sm:right-auto' : 'left-0'
+          } mt-2 w-[min(90vw,340px)] sm:w-full sm:min-w-[340px] rounded-xl border shadow-2xl z-50 overflow-hidden ${
             darkMode
               ? 'bg-[#141923] border-[#263044] text-slate-100 shadow-black/70'
               : 'bg-white border-slate-200 text-slate-900 shadow-slate-300/60'

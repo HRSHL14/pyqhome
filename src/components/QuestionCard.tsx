@@ -39,7 +39,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
 
   return (
     <article
-      className={`question-card-perf rounded-2xl border p-5 sm:p-6 ${
+      className={`question-card-perf rounded-2xl border p-4 sm:p-6 ${
         darkMode
           ? 'bg-[#131824] border-[#1f2937] text-slate-100 shadow-lg shadow-black/25'
           : 'bg-white border-slate-200 text-slate-900 shadow-sm'

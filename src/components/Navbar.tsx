@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BookMarked,
   BarChart3,
@@ -7,6 +7,8 @@ import {
   Sun,
   RotateCcw,
   ChevronDown,
+  Menu,
+  X,
 } from 'lucide-react';
 import type { NavTab } from '../types/question';
 
@@ -31,6 +33,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   totalQuestions,
   onResetProgress,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navItems: { id: NavTab; label: string; icon?: React.ReactNode; badge?: number }[] = [
     { id: 'practice', label: 'Practice' },
     { id: 'notebook', label: 'Notebook', badge: bookmarkCount > 0 ? bookmarkCount : undefined },
@@ -38,40 +42,45 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'analytics', label: 'Analytics', icon: <BarChart3 className="w-4 h-4" /> },
   ];
 
+  const handleNav = (tab: NavTab) => {
+    onSelectTab(tab);
+    setMobileMenuOpen(false);
+  };
+
   return (
     <header
       className={`sticky top-0 z-40 border-b backdrop-blur-md ${
         darkMode
-          ? 'bg-[#0d111a]/90 border-[#1e2636] text-slate-100'
-          : 'bg-white/90 border-slate-200 text-slate-900'
+          ? 'bg-[#0d111a]/95 border-[#1e2636] text-slate-100'
+          : 'bg-white/95 border-slate-200 text-slate-900'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
         {/* Brand */}
         <button
-          onClick={() => onSelectTab('practice')}
-          className="flex items-center gap-2.5 text-left group cursor-pointer"
+          onClick={() => handleNav('practice')}
+          className="flex items-center gap-2 text-left cursor-pointer shrink-0"
         >
-          <div className="w-10 h-10 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm border border-slate-200/80 overflow-hidden shrink-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm border border-slate-200/80 overflow-hidden shrink-0">
             <img
               src="/mpsc-logo.png"
               alt="MPSC Logo"
               className="w-full h-full object-contain"
             />
           </div>
-          <span className="text-lg font-extrabold tracking-tight">
+          <span className="text-base sm:text-lg font-extrabold tracking-tight">
             MPSC PYQ
           </span>
         </button>
 
-        {/* Center Navigation */}
-        <nav className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
+        {/* Desktop Center Navigation */}
+        <nav className="hidden md:flex items-center gap-1.5">
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
-                onClick={() => onSelectTab(item.id)}
+                onClick={() => handleNav(item.id)}
                 className={`px-3.5 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
                   isActive
                     ? darkMode
@@ -88,7 +97,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {item.id === 'practice' && <ChevronDown className="w-3.5 h-3.5 opacity-70" />}
                 {item.badge !== undefined && (
                   <span
-                    className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-semibold ${
+                    className={`ml-0.5 px-1.5 rounded-full text-[11px] font-semibold ${
                       isActive
                         ? 'bg-amber-500 text-white'
                         : darkMode
@@ -105,7 +114,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </nav>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <div
             className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${
               darkMode
@@ -115,7 +124,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             title="Questions attempted"
           >
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            <span>
+            <span className="tabular-nums">
               {attemptedCount}/{totalQuestions}
             </span>
           </div>
@@ -135,7 +144,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <button
             onClick={onResetProgress}
-            className={`p-2 rounded-lg border cursor-pointer ${
+            className={`hidden sm:flex p-2 rounded-lg border cursor-pointer ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300 hover:text-rose-400 hover:border-rose-500/40'
                 : 'bg-slate-100 border-slate-200 text-slate-700 hover:text-rose-600'
@@ -145,8 +154,92 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <RotateCcw className="w-4 h-4" />
           </button>
+
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((o) => !o)}
+            className={`md:hidden p-2 rounded-lg border cursor-pointer relative ${
+              darkMode
+                ? 'bg-[#141a26] border-[#242e42] text-slate-200'
+                : 'bg-slate-100 border-slate-200 text-slate-800'
+            }`}
+            aria-label="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            {!mobileMenuOpen && bookmarkCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold flex items-center justify-center">
+                {bookmarkCount}
+              </span>
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Dropdown Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className={`md:hidden border-t px-3 py-2.5 space-y-1.5 ${
+            darkMode
+              ? 'bg-[#0f141e] border-[#1e2636]'
+              : 'bg-white border-slate-200 shadow-lg'
+          }`}
+        >
+          <div className="grid grid-cols-2 gap-1.5">
+            {navItems.map((item) => {
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => handleNav(item.id)}
+                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
+                    isActive
+                      ? darkMode
+                        ? 'bg-amber-500/15 border-amber-500/60 text-amber-400'
+                        : 'bg-amber-50 border-amber-500 text-amber-900'
+                      : darkMode
+                      ? 'bg-[#141a26] border-[#242e42] text-slate-200'
+                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {item.id === 'notebook' && <BookMarked className="w-3.5 h-3.5" />}
+                    {item.icon}
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge !== undefined && (
+                    <span className="px-1.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            className={`pt-2 mt-1 border-t flex items-center justify-between text-xs ${
+              darkMode ? 'border-[#1e2636] text-slate-400' : 'border-slate-200 text-slate-600'
+            }`}
+          >
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              Solved: <strong className={darkMode ? 'text-slate-200' : 'text-slate-900'}>{attemptedCount}/{totalQuestions}</strong>
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onResetProgress();
+              }}
+              className="flex items-center gap-1 text-rose-400 font-medium cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Attempts
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 };
