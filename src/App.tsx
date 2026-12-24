@@ -347,9 +347,6 @@ export function App() {
                 setRandomIds(null);
                 setFilters(INITIAL_FILTERS);
               }}
-              onOpenProgress={() => setActiveTab('analytics')}
-              onOpenMocktests={() => setActiveTab('tests')}
-              onOpenNotebook={() => setActiveTab('notebook')}
               onPickRandom15={handlePickRandom15}
               isRandomMode={randomIds !== null}
               darkMode={darkMode}
