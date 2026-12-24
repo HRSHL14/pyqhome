@@ -159,18 +159,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   const cardClass = darkMode
     ? 'bg-[#111622] border-[#232b3d] text-slate-100'
-    : 'bg-white border-slate-200 text-slate-900';
+    : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900';
 
   const subtleBoxClass = darkMode
     ? 'bg-[#0d121c] border-[#1f2937]'
-    : 'bg-slate-50 border-slate-200';
+    : 'bg-[#f7f3eb] border-[#e6dfd1]';
 
-  const borderMuted = darkMode ? 'border-[#1e2636]' : 'border-slate-200';
+  const borderMuted = darkMode ? 'border-[#1e2636]' : 'border-[#e6dfd1]';
 
   return (
     <div className="space-y-4">
       {/* Compact Overview Strip */}
-      <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+      <div className={`rounded-md border overflow-hidden ${cardClass}`}>
         <div
           className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2 ${borderMuted}`}
         >
@@ -239,7 +239,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </div>
 
       {/* Subject-wise Performance Table */}
-      <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+      <div className={`rounded-md border overflow-hidden ${cardClass}`}>
         <div className={`px-5 py-3 border-b ${borderMuted}`}>
           <h3 className="text-sm font-bold">Subject-wise Breakdown</h3>
         </div>
@@ -263,13 +263,13 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
               {stats.subjectRows.map((row) => (
                 <tr
                   key={row.subject}
-                  className={darkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-50'}
+                  className={darkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-[#f7f3eb]'}
                 >
                   <td className="py-2.5 px-5 font-medium">{row.subject}</td>
                   <td className="py-2.5 px-3 hidden md:table-cell">
                     <div
                       className={`h-1.5 rounded-full overflow-hidden ${
-                        darkMode ? 'bg-[#1d2536]' : 'bg-slate-200'
+                        darkMode ? 'bg-[#1d2536]' : 'bg-[#e8e1d3]'
                       }`}
                     >
                       <div
@@ -312,7 +312,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       {/* Year-wise & Weak Topics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Year-wise */}
-        <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+        <div className={`rounded-md border overflow-hidden ${cardClass}`}>
           <div className={`px-5 py-3 border-b ${borderMuted}`}>
             <h3 className="text-sm font-bold">Year-wise Performance</h3>
           </div>
@@ -344,14 +344,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
         </div>
 
         {/* Weak Themes to Revise */}
-        <div className={`rounded-2xl border overflow-hidden ${cardClass}`}>
+        <div className={`rounded-md border overflow-hidden ${cardClass}`}>
           <div className={`px-5 py-3 border-b ${borderMuted}`}>
             <h3 className="text-sm font-bold">Weakest Themes to Revise</h3>
           </div>
           <div className="p-4">
             {stats.weakThemes.length === 0 ? (
               <div
-                className={`rounded-xl border p-6 text-center text-xs text-slate-400 ${subtleBoxClass}`}
+                className={`rounded-md border p-6 text-center text-xs text-slate-400 ${subtleBoxClass}`}
               >
                 Incorrectly answered themes will appear here to guide your revision.
               </div>
@@ -360,7 +360,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 {stats.weakThemes.map((wt) => (
                   <div
                     key={`${wt.subject}-${wt.theme}`}
-                    className={`rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-3 ${subtleBoxClass}`}
+                    className={`rounded-md border px-3.5 py-2.5 flex items-center justify-between gap-3 ${subtleBoxClass}`}
                   >
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate">{wt.theme}</div>

@@ -338,16 +338,16 @@ export const TestMode: React.FC<TestModeProps> = ({
 
     return (
       <div
-        className={`rounded-2xl border overflow-hidden max-w-3xl mx-auto ${
+        className={`rounded-md border overflow-hidden max-w-3xl mx-auto ${
           darkMode
             ? 'bg-[#111622] border-[#232b3d] text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900 shadow-sm'
+            : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900 shadow-sm'
         }`}
       >
         {/* Header + Segmented Mode Switcher */}
         <div
           className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${
-            darkMode ? 'border-[#1e2636]' : 'border-slate-200'
+            darkMode ? 'border-[#1e2636]' : 'border-[#e6dfd1]'
           }`}
         >
           <div>
@@ -358,10 +358,10 @@ export const TestMode: React.FC<TestModeProps> = ({
           </div>
 
           <div
-            className={`inline-flex p-1 rounded-xl border text-xs font-medium ${
+            className={`inline-flex p-1 rounded-md border text-xs font-medium ${
               darkMode
                 ? 'bg-[#0b0e14] border-[#232b3d]'
-                : 'bg-slate-100 border-slate-200'
+                : 'bg-[#f2ede3] border-[#e6dfd1]'
             }`}
           >
             <button
@@ -371,7 +371,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 testSource === 'year'
                   ? darkMode
                     ? 'bg-[#1c2436] text-amber-400 font-semibold'
-                    : 'bg-white text-slate-900 shadow-sm font-semibold'
+                    : 'bg-[#fdfbf7] text-slate-900 shadow-sm font-semibold'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -385,7 +385,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 testSource === 'filtered'
                   ? darkMode
                     ? 'bg-[#1c2436] text-amber-400 font-semibold'
-                    : 'bg-white text-slate-900 shadow-sm font-semibold'
+                    : 'bg-[#fdfbf7] text-slate-900 shadow-sm font-semibold'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -399,10 +399,10 @@ export const TestMode: React.FC<TestModeProps> = ({
         <div className="p-5 space-y-4">
           {testSource === 'year' ? (
             <div
-              className={`rounded-xl border divide-y ${
+              className={`rounded-md border divide-y ${
                 darkMode
                   ? 'bg-[#0d121c] border-[#1f2937] divide-[#1b2232]'
-                  : 'bg-slate-50 border-slate-200 divide-slate-200'
+                  : 'bg-[#f7f3eb] border-[#e6dfd1] divide-[#e6dfd1]'
               }`}
             >
               {availableYears.map((yr) => {
@@ -420,7 +420,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                           : 'bg-amber-50'
                         : darkMode
                         ? 'hover:bg-white/[0.02]'
-                        : 'hover:bg-white'
+                        : 'hover:bg-[#fdfbf7]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -449,7 +449,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                           ? 'border-amber-500/50 text-amber-400 bg-amber-500/10'
                           : darkMode
                           ? 'border-[#252f42] text-slate-400'
-                          : 'border-slate-300 text-slate-600'
+                          : 'border-[#d9d0be] text-slate-600'
                       }`}
                     >
                       {isSelected ? 'Selected' : 'Select'}
@@ -460,10 +460,10 @@ export const TestMode: React.FC<TestModeProps> = ({
             </div>
           ) : (
             <div
-              className={`rounded-xl border p-4 flex flex-wrap items-center justify-between gap-3 ${
+              className={`rounded-md border p-4 flex flex-wrap items-center justify-between gap-3 ${
                 darkMode
                   ? 'bg-[#0d121c] border-[#1f2937]'
-                  : 'bg-slate-50 border-slate-200'
+                  : 'bg-[#f7f3eb] border-[#e6dfd1]'
               }`}
             >
               <div>
@@ -492,10 +492,10 @@ export const TestMode: React.FC<TestModeProps> = ({
               <button
                 type="button"
                 onClick={onExitToPractice}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border cursor-pointer ${
+                className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium border cursor-pointer ${
                   darkMode
                     ? 'border-[#263044] text-slate-300 hover:bg-white/5'
-                    : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                    : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                 }`}
               >
                 Cancel
@@ -504,7 +504,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 type="button"
                 onClick={handleStartTest}
                 disabled={activeQuestions.length === 0}
-                className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 {testSource === 'year'
@@ -531,17 +531,17 @@ export const TestMode: React.FC<TestModeProps> = ({
     return (
       <div
         className={`fixed inset-0 z-50 flex flex-col overflow-hidden ${
-          darkMode ? 'bg-[#0b0e14] text-slate-100' : 'bg-slate-100 text-slate-900'
+          darkMode ? 'bg-[#0b0e14] text-slate-100' : 'bg-[#faf8f3] text-slate-900'
         }`}
       >
         {/* CBT Top Bar (No Change Paper, No Site Nav) */}
         <header
           className={`shrink-0 border-b px-4 sm:px-6 h-16 flex items-center justify-between gap-3 ${
-            darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-white border-slate-200'
+            darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-[#fdfbf7] border-[#e6dfd1]'
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-white p-0.5 border border-slate-200/80 shrink-0">
+            <div className={`w-9 h-9 rounded-lg p-0.5 border shrink-0 ${darkMode ? 'bg-white border-slate-200/80' : 'bg-[#fdfbf7] border-[#e6dfd1]'}`}>
               <img src="/mpsc-logo.png" alt="MPSC" className="w-full h-full object-contain" />
             </div>
             <div className="min-w-0">
@@ -558,7 +558,7 @@ export const TestMode: React.FC<TestModeProps> = ({
 
           <div className="flex items-center gap-2.5 sm:gap-4">
             <div
-              className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 font-mono text-sm sm:text-base font-bold ${
+              className={`px-3 py-1.5 rounded-md border flex items-center gap-2 font-mono text-sm sm:text-base font-bold ${
                 secondsLeft < 300
                   ? 'bg-rose-500/15 border-rose-500 text-rose-400 animate-pulse'
                   : darkMode
@@ -576,7 +576,7 @@ export const TestMode: React.FC<TestModeProps> = ({
               className={`p-2 rounded-lg border cursor-pointer hidden sm:flex ${
                 darkMode
                   ? 'bg-[#0c1018] border-[#263044] text-slate-300 hover:text-white'
-                  : 'bg-slate-100 border-slate-300 text-slate-700'
+                  : 'bg-[#f2ede3] border-[#d9d0be] text-slate-700'
               }`}
               title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
             >
@@ -589,7 +589,7 @@ export const TestMode: React.FC<TestModeProps> = ({
               className={`lg:hidden p-2 rounded-lg border cursor-pointer flex items-center gap-1 text-xs font-medium ${
                 darkMode
                   ? 'bg-[#0c1018] border-[#263044] text-slate-200'
-                  : 'bg-slate-100 border-slate-300 text-slate-800'
+                  : 'bg-[#f2ede3] border-[#d9d0be] text-slate-800'
               }`}
               title="Open Question Palette"
               aria-label="Open Question Palette"
@@ -600,7 +600,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             <button
               type="button"
               onClick={() => setConfirmSubmitOpen(true)}
-              className="px-3 sm:px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span className="hidden sm:inline">Submit Exam</span>
@@ -610,7 +610,7 @@ export const TestMode: React.FC<TestModeProps> = ({
         </header>
 
         {/* Progress Strip */}
-        <div className={`h-1 w-full shrink-0 ${darkMode ? 'bg-[#1a2234]' : 'bg-slate-200'}`}>
+        <div className={`h-1 w-full shrink-0 ${darkMode ? 'bg-[#1a2234]' : 'bg-[#e8e1d3]'}`}>
           <div
             className="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-200"
             style={{ width: `${progressPct}%` }}
@@ -648,7 +648,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             {/* Classic CBT Bottom Action Bar */}
             <div
               className={`shrink-0 border-t px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 ${
-                darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-white border-slate-200'
+                darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-[#fdfbf7] border-[#e6dfd1]'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -656,10 +656,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                   type="button"
                   onClick={() => handleClearResponse(currentQuestion.id)}
                   disabled={answers[currentQuestion.id] === undefined}
-                  className={`px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+                  className={`px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                     darkMode
                       ? 'border-[#283349] text-slate-300 hover:bg-white/5'
-                      : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                      : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                   }`}
                 >
                   <Eraser className="w-3.5 h-3.5" />
@@ -674,12 +674,12 @@ export const TestMode: React.FC<TestModeProps> = ({
                       setCurrentIndex((i) => i + 1);
                     }
                   }}
-                  className={`px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer ${
                     markedReview.includes(currentQuestion.id)
                       ? 'bg-purple-500/20 border-purple-500 text-purple-300'
                       : darkMode
                       ? 'border-[#283349] text-slate-300 hover:bg-white/5'
-                      : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                      : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
@@ -696,10 +696,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                   type="button"
                   onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
                   disabled={currentIndex === 0}
-                  className={`px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
+                  className={`px-3.5 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center gap-1 cursor-pointer disabled:opacity-40 ${
                     darkMode
                       ? 'border-[#283349] text-slate-200 hover:bg-white/5'
-                      : 'border-slate-300 text-slate-800 hover:bg-slate-100'
+                      : 'border-[#d9d0be] text-slate-800 hover:bg-[#efe9dc]'
                   }`}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -712,7 +712,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                     setCurrentIndex((i) => Math.min(activeQuestions.length - 1, i + 1))
                   }
                   disabled={currentIndex === activeQuestions.length - 1}
-                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  className="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1 cursor-pointer disabled:opacity-40"
                 >
                   <span>Save &amp; Next</span>
                   <ChevronRight className="w-4 h-4" />
@@ -724,7 +724,7 @@ export const TestMode: React.FC<TestModeProps> = ({
           {/* Right Col: CBT Question Palette Sidebar */}
           <aside
             className={`hidden lg:flex flex-col border-l min-h-0 ${
-              darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-white border-slate-200'
+              darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-[#fdfbf7] border-[#e6dfd1]'
             }`}
           >
             <div className="p-4 border-b border-slate-700/30">
@@ -767,7 +767,7 @@ export const TestMode: React.FC<TestModeProps> = ({
 
                   let btnClass = darkMode
                     ? 'bg-[#1a2234] border-[#2b364f] text-slate-400'
-                    : 'bg-slate-100 border-slate-300 text-slate-600';
+                    : 'bg-[#f2ede3] border-[#d9d0be] text-slate-600';
 
                   if (isReview) {
                     btnClass = 'bg-purple-500/20 border-purple-500 text-purple-300';
@@ -799,10 +799,10 @@ export const TestMode: React.FC<TestModeProps> = ({
         {mobilePaletteOpen && (
           <div className="fixed inset-0 z-[55] lg:hidden bg-black/65 flex items-end">
             <div
-              className={`w-full max-h-[80vh] rounded-t-2xl border-t flex flex-col overflow-hidden ${
+              className={`w-full max-h-[80vh] rounded-t-md border-t flex flex-col overflow-hidden ${
                 darkMode
                   ? 'bg-[#111622] border-[#263044] text-slate-100'
-                  : 'bg-white border-slate-200 text-slate-900'
+                  : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
               }`}
             >
               <div className="px-4 py-3 border-b border-slate-700/30 flex items-center justify-between">
@@ -828,7 +828,7 @@ export const TestMode: React.FC<TestModeProps> = ({
 
                     let btnClass = darkMode
                       ? 'bg-[#1a2234] border-[#2b364f] text-slate-400'
-                      : 'bg-slate-100 border-slate-300 text-slate-600';
+                      : 'bg-[#f2ede3] border-[#d9d0be] text-slate-600';
 
                     if (isReview) {
                       btnClass = 'bg-purple-500/20 border-purple-500 text-purple-300';
@@ -864,14 +864,14 @@ export const TestMode: React.FC<TestModeProps> = ({
         {confirmSubmitOpen && (
           <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div
-              className={`max-w-md w-full rounded-2xl border p-6 shadow-2xl ${
+              className={`max-w-md w-full rounded-md border p-6 shadow-2xl ${
                 darkMode
                   ? 'bg-[#131824] border-[#263044] text-slate-100'
-                  : 'bg-white border-slate-200 text-slate-900'
+                  : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
               }`}
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                <div className="w-10 h-10 rounded-md bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
@@ -883,8 +883,8 @@ export const TestMode: React.FC<TestModeProps> = ({
               </div>
 
               <div
-                className={`grid grid-cols-3 gap-2.5 p-3.5 rounded-xl border text-center mb-5 ${
-                  darkMode ? 'bg-[#0d121c] border-[#232d40]' : 'bg-slate-50 border-slate-200'
+                className={`grid grid-cols-3 gap-2.5 p-3.5 rounded-md border text-center mb-5 ${
+                  darkMode ? 'bg-[#0d121c] border-[#232d40]' : 'bg-[#f7f3eb] border-[#e6dfd1]'
                 }`}
               >
                 <div>
@@ -907,10 +907,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmSubmitOpen(false)}
-                  className={`px-4 py-2 rounded-xl border text-sm font-medium cursor-pointer ${
+                  className={`px-4 py-2 rounded-md border text-sm font-medium cursor-pointer ${
                     darkMode
                       ? 'border-[#283349] text-slate-300 hover:bg-white/5'
-                      : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                      : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                   }`}
                 >
                   Resume Exam
@@ -918,7 +918,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 <button
                   type="button"
                   onClick={handleFinalizeSubmit}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm cursor-pointer"
                 >
                   Yes, Submit Now
                 </button>
@@ -935,10 +935,10 @@ export const TestMode: React.FC<TestModeProps> = ({
     <div className="space-y-5">
       {/* Top Action Bar */}
       <div
-        className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
+        className={`rounded-md border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${
           darkMode
             ? 'bg-[#131824] border-[#1f2937] text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
+            : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
         }`}
       >
         <div className="text-sm font-semibold">
@@ -951,10 +951,10 @@ export const TestMode: React.FC<TestModeProps> = ({
           <button
             type="button"
             onClick={handleBackToSetup}
-            className={`px-3.5 py-1.5 rounded-xl border text-xs font-medium cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-md border text-xs font-medium cursor-pointer ${
               darkMode
                 ? 'border-[#283349] text-slate-300 hover:bg-white/5'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
             }`}
           >
             All Year Tests
@@ -962,7 +962,7 @@ export const TestMode: React.FC<TestModeProps> = ({
           <button
             type="button"
             onClick={handleStartTest}
-            className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-1.5 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Retake Exam
@@ -972,15 +972,15 @@ export const TestMode: React.FC<TestModeProps> = ({
 
       {/* Enhanced Scorecard */}
       <div
-        className={`rounded-2xl border p-5 sm:p-6 space-y-5 ${
+        className={`rounded-md border p-5 sm:p-6 space-y-5 ${
           darkMode
             ? 'bg-[#131824] border-emerald-500/35 text-slate-100'
-            : 'bg-white border-emerald-300 text-slate-900 shadow-sm'
+            : 'bg-[#fdfbf7] border-emerald-300 text-slate-900 shadow-sm'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 rounded-md bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
               <Award className="w-5 h-5" />
             </div>
             <div>
@@ -996,7 +996,7 @@ export const TestMode: React.FC<TestModeProps> = ({
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span
               className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 ${
-                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-slate-50 border-slate-200'
+                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-[#f7f3eb] border-[#e6dfd1]'
               }`}
             >
               <Timer className="w-3.5 h-3.5 text-sky-400" />
@@ -1004,7 +1004,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             </span>
             <span
               className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 ${
-                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-slate-50 border-slate-200'
+                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-[#f7f3eb] border-[#e6dfd1]'
               }`}
             >
               <Target className="w-3.5 h-3.5 text-emerald-400" />
@@ -1012,7 +1012,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             </span>
             <span
               className={`px-3 py-1.5 rounded-lg border flex items-center gap-1.5 ${
-                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-slate-50 border-slate-200'
+                darkMode ? 'bg-[#0e131d] border-[#252f42]' : 'bg-[#f7f3eb] border-[#e6dfd1]'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5 text-amber-400" />
@@ -1024,7 +1024,7 @@ export const TestMode: React.FC<TestModeProps> = ({
         {/* 5 KPI Tiles */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
           <div
-            className={`p-3.5 rounded-xl border ${
+            className={`p-3.5 rounded-md border ${
               darkMode ? 'bg-[#0d121c] border-amber-500/30' : 'bg-amber-50 border-amber-200'
             }`}
           >
@@ -1036,7 +1036,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             </div>
           </div>
           <div
-            className={`p-3.5 rounded-xl border ${
+            className={`p-3.5 rounded-md border ${
               darkMode ? 'bg-[#0d121c] border-emerald-500/25' : 'bg-emerald-50 border-emerald-200'
             }`}
           >
@@ -1044,7 +1044,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             <div className="text-xs text-slate-400 mt-0.5">Correct (+1)</div>
           </div>
           <div
-            className={`p-3.5 rounded-xl border ${
+            className={`p-3.5 rounded-md border ${
               darkMode ? 'bg-[#0d121c] border-rose-500/25' : 'bg-rose-50 border-rose-200'
             }`}
           >
@@ -1052,15 +1052,15 @@ export const TestMode: React.FC<TestModeProps> = ({
             <div className="text-xs text-slate-400 mt-0.5">Wrong (-0.25)</div>
           </div>
           <div
-            className={`p-3.5 rounded-xl border ${
-              darkMode ? 'bg-[#0d121c] border-[#232d40]' : 'bg-slate-50 border-slate-200'
+            className={`p-3.5 rounded-md border ${
+              darkMode ? 'bg-[#0d121c] border-[#232d40]' : 'bg-[#f7f3eb] border-[#e6dfd1]'
             }`}
           >
             <div className="text-2xl font-extrabold text-slate-300">{scoreSummary.skipped}</div>
             <div className="text-xs text-slate-400 mt-0.5">Skipped</div>
           </div>
           <div
-            className={`p-3.5 rounded-xl border ${
+            className={`p-3.5 rounded-md border ${
               darkMode ? 'bg-[#0d121c] border-sky-500/25' : 'bg-sky-50 border-sky-200'
             }`}
           >
@@ -1101,15 +1101,15 @@ export const TestMode: React.FC<TestModeProps> = ({
             Subject-wise Breakdown
           </h4>
           <div
-            className={`rounded-xl border overflow-x-auto ${
-              darkMode ? 'border-[#232d40] bg-[#0d121c]' : 'border-slate-200 bg-slate-50'
+            className={`rounded-md border overflow-x-auto ${
+              darkMode ? 'border-[#232d40] bg-[#0d121c]' : 'border-[#e6dfd1] bg-[#f7f3eb]'
             }`}
           >
             <table className="w-full text-xs sm:text-sm text-left">
               <thead>
                 <tr
                   className={`border-b text-xs text-slate-400 ${
-                    darkMode ? 'border-[#232d40]' : 'border-slate-200'
+                    darkMode ? 'border-[#232d40]' : 'border-[#e6dfd1]'
                   }`}
                 >
                   <th className="py-2.5 px-3 font-semibold">Subject</th>
@@ -1188,7 +1188,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                   ? 'bg-amber-500 border-amber-500 text-slate-950 font-semibold'
                   : darkMode
                   ? 'bg-[#0d121c] border-[#252f42] text-slate-300 hover:border-slate-500'
-                  : 'bg-slate-100 border-slate-300 text-slate-700'
+                  : 'bg-[#f2ede3] border-[#d9d0be] text-slate-700'
               }`}
             >
               {pill.label}
@@ -1216,10 +1216,10 @@ export const TestMode: React.FC<TestModeProps> = ({
               type="button"
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
               disabled={currentIndex === 0}
-              className={`px-4 py-2 rounded-xl border text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+              className={`px-4 py-2 rounded-md border text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                 darkMode
                   ? 'bg-[#131824] border-[#263044] text-slate-200'
-                  : 'bg-white border-slate-300 text-slate-800'
+                  : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-800'
               }`}
             >
               <ChevronLeft className="w-4 h-4" />
@@ -1234,10 +1234,10 @@ export const TestMode: React.FC<TestModeProps> = ({
                 setCurrentIndex((i) => Math.min(activeQuestions.length - 1, i + 1))
               }
               disabled={currentIndex === activeQuestions.length - 1}
-              className={`px-4 py-2 rounded-xl border text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+              className={`px-4 py-2 rounded-md border text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                 darkMode
                   ? 'bg-[#131824] border-[#263044] text-slate-200'
-                  : 'bg-white border-slate-300 text-slate-800'
+                  : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-800'
               }`}
             >
               Next
@@ -1247,10 +1247,10 @@ export const TestMode: React.FC<TestModeProps> = ({
         </div>
 
         <div
-          className={`rounded-2xl border p-4 space-y-3 ${
+          className={`rounded-md border p-4 space-y-3 ${
             darkMode
               ? 'bg-[#131824] border-[#1f2937] text-slate-100'
-              : 'bg-white border-slate-200 text-slate-900'
+              : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
           }`}
         >
           <div className="flex items-center justify-between">
@@ -1268,7 +1268,7 @@ export const TestMode: React.FC<TestModeProps> = ({
 
               let btnClass = darkMode
                 ? 'bg-[#1a2234] border-[#2b364f] text-slate-300'
-                : 'bg-slate-100 border-slate-300 text-slate-700';
+                : 'bg-[#f2ede3] border-[#d9d0be] text-slate-700';
 
               if (q.correctOption !== undefined && isAnswered) {
                 btnClass =

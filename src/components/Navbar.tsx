@@ -64,10 +64,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b backdrop-blur-md ${
+      className={`sticky top-0 z-40 border-b ${
         darkMode
-          ? 'bg-[#0d111a]/95 border-[#1e2636] text-slate-100'
-          : 'bg-white/95 border-slate-200 text-slate-900'
+          ? 'bg-[#0d111a] border-[#1e2636] text-slate-100'
+          : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
       }`}
     >
       <div className="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-3">
@@ -76,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClick={() => handleNav('practice')}
           className="flex items-center gap-2 text-left cursor-pointer shrink-0"
         >
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-white p-0.5 flex items-center justify-center shadow-sm border border-slate-200/80 overflow-hidden shrink-0">
+          <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-md p-0.5 flex items-center justify-center shadow-sm border overflow-hidden shrink-0 ${darkMode ? 'bg-white border-slate-200/80' : 'bg-[#fdfaf3] border-[#e6dfd1]'}`}>
             <img
               src="/mpsc-logo.png"
               alt="MPSC Logo"
@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       : 'bg-slate-900 text-white shadow-sm font-semibold'
                     : darkMode
                     ? 'text-slate-300 hover:text-white hover:bg-white/5'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-[#efe9dc]'
                 }`}
               >
                 {item.id === 'notebook' && <BookMarked className="w-3.5 h-3.5" />}
@@ -140,7 +140,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300'
-                : 'bg-slate-100 border-slate-200 text-slate-700'
+                : 'bg-[#f2ede3] border-[#e6dfd1] text-slate-700'
             }`}
             title="Questions attempted"
           >
@@ -155,7 +155,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`p-2 rounded-lg border cursor-pointer ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300 hover:text-white hover:border-slate-600'
-                : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                : 'bg-[#f2ede3] border-[#e6dfd1] text-slate-700 hover:bg-[#e8e1d3]'
             }`}
             title={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
             aria-label="Toggle theme"
@@ -168,7 +168,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`hidden sm:flex p-2 rounded-lg border cursor-pointer ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-300 hover:text-rose-400 hover:border-rose-500/40'
-                : 'bg-slate-100 border-slate-200 text-slate-700 hover:text-rose-600'
+                : 'bg-[#f2ede3] border-[#e6dfd1] text-slate-700 hover:text-rose-600'
             }`}
             title="Reset saved attempts"
             aria-label="Reset progress"
@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             className={`md:hidden p-2 rounded-lg border cursor-pointer relative ${
               darkMode
                 ? 'bg-[#141a26] border-[#242e42] text-slate-200'
-                : 'bg-slate-100 border-slate-200 text-slate-800'
+                : 'bg-[#f2ede3] border-[#e6dfd1] text-slate-800'
             }`}
             aria-label="Toggle navigation menu"
           >
@@ -203,7 +203,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           className={`md:hidden border-t px-3 py-2.5 space-y-1.5 ${
             darkMode
               ? 'bg-[#0f141e] border-[#1e2636]'
-              : 'bg-white border-slate-200 shadow-lg'
+              : 'bg-[#fdfbf7] border-[#e6dfd1] shadow-lg'
           }`}
         >
           <div className="grid grid-cols-2 gap-1.5">
@@ -213,14 +213,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={item.id}
                   onClick={() => handleNav(item.id)}
-                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
+                  className={`px-3 py-2.5 rounded-md border text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer ${
                     isActive
                       ? darkMode
                         ? 'bg-amber-500/15 border-amber-500/60 text-amber-400'
                         : 'bg-amber-50 border-amber-500 text-amber-900'
                       : darkMode
                       ? 'bg-[#141a26] border-[#242e42] text-slate-200'
-                      : 'bg-slate-50 border-slate-200 text-slate-700'
+                      : 'bg-[#f7f3eb] border-[#e6dfd1] text-slate-700'
                   }`}
                 >
                   <span className="flex items-center gap-1.5">
@@ -246,7 +246,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           <div
             className={`pt-2 mt-1 border-t flex items-center justify-between text-xs ${
-              darkMode ? 'border-[#1e2636] text-slate-400' : 'border-slate-200 text-slate-600'
+              darkMode ? 'border-[#1e2636] text-slate-400' : 'border-[#e6dfd1] text-slate-600'
             }`}
           >
             <span className="flex items-center gap-1.5">

@@ -56,15 +56,15 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
     <div className="space-y-4">
       {/* Header Card */}
       <div
-        className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 ${
+        className={`rounded-md border p-4 sm:p-5 space-y-3.5 ${
           darkMode
             ? 'bg-[#111622] border-[#232b3d] text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
+            : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
+            <div className="w-10 h-10 rounded-md bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 shrink-0">
               <AlertCircle className="w-5 h-5" />
             </div>
             <div>
@@ -85,7 +85,7 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
                 className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
                   darkMode
                     ? 'border-[#2b364d] text-slate-200 hover:bg-white/5'
-                    : 'border-slate-300 text-slate-700 hover:bg-slate-100'
+                    : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                 }`}
                 title="Clear your previous wrong selections so you can re-attempt them fresh"
               >
@@ -123,7 +123,7 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
                   ? 'bg-rose-500 border-rose-500 text-white font-semibold'
                   : darkMode
                   ? 'bg-[#0d121c] border-[#252f42] text-slate-300'
-                  : 'bg-slate-50 border-slate-300 text-slate-700'
+                  : 'bg-[#f7f3eb] border-[#d9d0be] text-slate-700'
               }`}
             >
               All ({mistakeQuestions.length})
@@ -138,7 +138,7 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
                     ? 'bg-rose-500 border-rose-500 text-white font-semibold'
                     : darkMode
                     ? 'bg-[#0d121c] border-[#252f42] text-slate-300'
-                    : 'bg-slate-50 border-slate-300 text-slate-700'
+                    : 'bg-[#f7f3eb] border-[#d9d0be] text-slate-700'
                 }`}
               >
                 {sub} ({count})
@@ -151,10 +151,10 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
       {/* Empty State or List */}
       {mistakeQuestions.length === 0 ? (
         <div
-          className={`rounded-2xl border p-10 text-center ${
+          className={`rounded-md border p-10 text-center ${
             darkMode
               ? 'bg-[#111622] border-[#232b3d] text-slate-300'
-              : 'bg-white border-slate-200 text-slate-700'
+              : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-700'
           }`}
         >
           <CheckCircle2 className="w-10 h-10 text-emerald-400 mx-auto mb-3 opacity-85" />
@@ -165,7 +165,7 @@ export const MistakeBankView: React.FC<MistakeBankViewProps> = ({
           <button
             type="button"
             onClick={onGoToPractice}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
+            className="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
           >
             Start Practicing
           </button>

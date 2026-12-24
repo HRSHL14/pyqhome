@@ -80,14 +80,14 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`w-full px-3.5 py-2.5 rounded-xl border text-sm flex items-center justify-between gap-2 cursor-pointer ${
+        className={`w-full px-3.5 py-2.5 rounded-md border text-sm flex items-center justify-between gap-2 cursor-pointer ${
           isActive || open
             ? darkMode
               ? 'bg-[#151b28] border-amber-500/80 text-amber-400'
               : 'bg-amber-50 border-amber-500 text-amber-800'
             : darkMode
             ? 'bg-[#151b28] border-[#252f42] text-slate-200 hover:border-[#3b4963]'
-            : 'bg-white border-slate-300 text-slate-800 hover:border-slate-400'
+            : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-800 hover:border-[#c5baa6]'
         }`}
       >
         <span className="flex items-center gap-2.5 truncate">
@@ -108,16 +108,16 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
         <div
           className={`absolute ${
             align === 'right' ? 'right-0 sm:left-0 sm:right-auto' : 'left-0'
-          } mt-2 w-[min(90vw,340px)] sm:w-full sm:min-w-[340px] rounded-xl border shadow-2xl z-50 overflow-hidden ${
+          } mt-2 w-[min(90vw,340px)] sm:w-full sm:min-w-[340px] rounded-md border shadow-2xl z-50 overflow-hidden ${
             darkMode
               ? 'bg-[#141923] border-[#263044] text-slate-100 shadow-black/70'
-              : 'bg-white border-slate-200 text-slate-900 shadow-slate-300/60'
+              : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900 shadow-[#cfc5b1]/50'
           }`}
         >
           {/* Popover Header */}
           <div
             className={`px-3.5 py-2.5 border-b flex items-center justify-between text-xs ${
-              darkMode ? 'border-[#232d40]' : 'border-slate-200'
+              darkMode ? 'border-[#232d40]' : 'border-[#e6dfd1]'
             }`}
           >
             <span className="font-semibold text-sm">Select {pluralLabel}</span>
@@ -154,7 +154,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                       className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold uppercase tracking-wider ${
                         darkMode
                           ? 'bg-[#1a2232] text-slate-400'
-                          : 'bg-slate-100 text-slate-500'
+                          : 'bg-[#f2ede3] text-slate-600'
                       }`}
                     >
                       {group.groupLabel}
@@ -175,7 +175,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                                 : 'bg-amber-50 text-amber-900 font-medium'
                               : darkMode
                               ? 'text-slate-200 hover:bg-white/5'
-                              : 'text-slate-700 hover:bg-slate-100'
+                              : 'text-slate-700 hover:bg-[#efe9dc]'
                           }`}
                         >
                           <span className="flex items-start gap-2 min-w-0">
@@ -185,7 +185,7 @@ export const MultiSelectDropdown: React.FC<MultiSelectDropdownProps> = ({
                                   ? 'bg-amber-500 border-amber-500 text-slate-950'
                                   : darkMode
                                   ? 'border-[#33415a]'
-                                  : 'border-slate-300'
+                                  : 'border-[#d9d0be]'
                               }`}
                             >
                               {checked && <Check className="w-3 h-3 stroke-[3]" />}

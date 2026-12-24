@@ -18,6 +18,37 @@ interface QuestionCardProps {
   darkMode: boolean;
   mode?: 'practice' | 'test';
   showAnswerInTest?: boolean;
+  searchQuery?: string;
+}
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlightText(
+  text: string,
+  query: string | undefined,
+  darkMode: boolean
+): React.ReactNode {
+  const trimmed = query?.trim();
+  if (!trimmed) return text;
+  const regex = new RegExp(`(${escapeRegExp(trimmed)})`, 'gi');
+  const parts = text.split(regex);
+  if (parts.length === 1) return text;
+
+  const markClass = darkMode
+    ? 'bg-amber-400/30 text-amber-100 rounded-[2px] px-0.5'
+    : 'bg-amber-200/90 text-slate-950 rounded-[2px] px-0.5';
+
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className={markClass}>
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
 }
 
 export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
@@ -30,6 +61,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
   darkMode,
   mode = 'practice',
   showAnswerInTest = false,
+  searchQuery,
 }) => {
   const isAnswered = selectedOption !== undefined;
   const revealResult =
@@ -39,21 +71,21 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
 
   return (
     <article
-      className={`question-card-perf rounded-2xl border p-4 sm:p-6 ${
+      className={`question-card-perf rounded-md border p-4 sm:p-6 ${
         darkMode
-          ? 'bg-[#131824] border-[#1f2937] text-slate-100 shadow-lg shadow-black/25'
-          : 'bg-white border-slate-200 text-slate-900 shadow-sm'
+          ? 'bg-[#131824] border-[#1f2937] text-slate-100'
+          : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
       }`}
     >
       {/* Top Metadata Row */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={darkMode ? 'text-slate-400' : 'text-slate-500'}>
-            {question.subject}
+            {highlightText(question.subject, searchQuery, darkMode)}
             <span className="mx-1.5 opacity-50">&gt;</span>
-            {question.theme}
+            {highlightText(question.theme, searchQuery, darkMode)}
             <span className="mx-1.5 opacity-50">&gt;</span>
-            {question.microtheme}
+            {highlightText(question.microtheme, searchQuery, darkMode)}
           </span>
           <span
             className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
@@ -76,10 +108,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
                 isAnswered
                   ? darkMode
                     ? 'border-[#2b364d] text-slate-300 hover:text-amber-400 hover:border-amber-500/50 cursor-pointer'
-                    : 'border-slate-300 text-slate-700 hover:text-amber-700 hover:border-amber-500 cursor-pointer'
+                    : 'border-[#d9d0be] text-slate-700 hover:text-amber-700 hover:border-amber-500 cursor-pointer'
                   : darkMode
                   ? 'border-[#1e2636] text-slate-600 cursor-not-allowed'
-                  : 'border-slate-200 text-slate-300 cursor-not-allowed'
+                  : 'border-[#e6dfd1] text-[#c7beae] cursor-not-allowed'
               }`}
               title="Reset this question"
             >
@@ -96,7 +128,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
                 ? 'text-amber-400 bg-amber-500/10'
                 : darkMode
                 ? 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
-                : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                : 'text-slate-500 hover:text-slate-800 hover:bg-[#efe9dc]'
             }`}
             title={isBookmarked ? 'Remove bookmark' : 'Bookmark question'}
             aria-label="Bookmark question"
@@ -107,10 +139,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
       </div>
 
       {/* Question Prompt */}
-      <div className="mb-4 space-y-3">
+      <div className="mb-4 space-y-3 allow-select">
         <h3 className="text-[15px] sm:text-base font-semibold leading-relaxed">
           <span className="text-amber-500 mr-1.5">Q{question.qNo ?? question.id}.</span>
-          {question.question}
+          {highlightText(question.question, searchQuery, darkMode)}
         </h3>
 
         {/* Statements if any */}
@@ -121,7 +153,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
             }`}
           >
             {question.statements.map((stmt, idx) => (
-              <p key={idx}>{stmt}</p>
+              <p key={idx}>{highlightText(stmt, searchQuery, darkMode)}</p>
             ))}
           </div>
         )}
@@ -129,8 +161,8 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
         {/* Match Pairs if any */}
         {question.pairs && question.pairs.length > 0 && (
           <div
-            className={`rounded-xl border overflow-hidden text-sm ${
-              darkMode ? 'border-[#232d42] bg-[#0f1420]' : 'border-slate-200 bg-slate-50'
+            className={`rounded-md border overflow-hidden text-sm ${
+              darkMode ? 'border-[#232d42] bg-[#0f1420]' : 'border-[#e6dfd1] bg-[#f7f3eb]'
             }`}
           >
             <div className="divide-y divide-slate-700/30">
@@ -140,10 +172,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
                   className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-4 px-3.5 py-2"
                 >
                   <span className={darkMode ? 'text-slate-200' : 'text-slate-800'}>
-                    {pair.left}
+                    {highlightText(pair.left, searchQuery, darkMode)}
                   </span>
                   <span className={darkMode ? 'text-slate-300' : 'text-slate-600'}>
-                    {pair.right}
+                    {highlightText(pair.right, searchQuery, darkMode)}
                   </span>
                 </div>
               ))}
@@ -160,11 +192,11 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
 
           let containerStyle = darkMode
             ? 'bg-[#161c2a] border-[#232b3d] hover:border-[#3b4760] text-slate-200'
-            : 'bg-slate-50 border-slate-200 hover:border-slate-300 text-slate-800';
+            : 'bg-[#f7f3eb] border-[#e6dfd1] hover:border-[#d9d0be] text-slate-800';
 
           let badgeStyle = darkMode
             ? 'bg-[#1e2638] border-[#2e3a54] text-slate-300'
-            : 'bg-white border-slate-300 text-slate-700';
+            : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700';
 
           if (mode === 'test' && !showAnswerInTest) {
             if (isSelected) {
@@ -202,7 +234,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
               onClick={() => {
                 if (!isLocked) onSelectOption(question.id, idx);
               }}
-              className={`w-full text-left px-3.5 py-3 rounded-xl border flex items-center justify-between gap-3 ${
+              className={`w-full text-left px-3.5 py-3 rounded-md border flex items-center justify-between gap-3 ${
                 isLocked ? 'cursor-default' : 'cursor-pointer'
               } ${containerStyle}`}
             >
@@ -212,7 +244,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
                 >
                   {idx + 1}
                 </span>
-                <span className="text-sm leading-snug">{opt}</span>
+                <span className="text-sm leading-snug allow-select">
+                  {highlightText(opt, searchQuery, darkMode)}
+                </span>
               </div>
 
               {revealResult && hasKnownKey && isCorrect && (
@@ -229,18 +263,18 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
       {/* Explanation / Key Status */}
       {revealResult && (
         <div
-          className={`mt-4 p-3.5 sm:p-4 rounded-xl border text-xs sm:text-sm leading-relaxed space-y-3 ${
+          className={`mt-4 p-3.5 sm:p-4 rounded-md border text-xs sm:text-sm leading-relaxed space-y-3 ${
             hasKnownKey
               ? darkMode
                 ? 'bg-[#0e141f] border-[#222d42] text-slate-300'
-                : 'bg-slate-50 border-slate-200 text-slate-700'
+                : 'bg-[#f7f3eb] border-[#e6dfd1] text-slate-700'
               : darkMode
               ? 'bg-amber-500/5 border-amber-500/25 text-amber-200/90'
               : 'bg-amber-50 border-amber-200 text-amber-900'
           }`}
         >
           {hasKnownKey ? (
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 allow-select">
               <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
                 {selectedOption !== undefined &&
                   (selectedOption === question.correctOption ? (
@@ -261,7 +295,9 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
                   </strong>
                 </span>
               </div>
-              {question.explanation && <p>{question.explanation}</p>}
+              {question.explanation && (
+                <p>{highlightText(question.explanation, searchQuery, darkMode)}</p>
+              )}
             </div>
           ) : (
             <div className="flex items-start gap-2">
@@ -278,7 +314,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => onClearAttempt(question.id)}
-                className="w-full py-2.5 px-4 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-md bg-amber-700 hover:bg-amber-600 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Try again</span>
@@ -291,12 +327,12 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`w-full py-2.5 px-4 rounded-xl border font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer ${
+              className={`w-full py-2.5 px-4 rounded-md border font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer ${
                 mode === 'practice' && onClearAttempt ? '' : 'sm:col-span-2'
               } ${
                 darkMode
                   ? 'bg-[#131824] border-[#2b364d] text-slate-100 hover:bg-[#1a2234]'
-                  : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
+                  : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-800 hover:bg-[#efe9dc]'
               }`}
             >
               <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">

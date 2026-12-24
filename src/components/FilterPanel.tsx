@@ -63,7 +63,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const iconTabBase = darkMode
     ? 'bg-[#0e131d] border-[#1e2636] text-slate-300 hover:text-white'
-    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-white';
+    : 'bg-[#f7f3eb] border-[#e6dfd1] text-slate-700 hover:bg-[#fdfbf7]';
 
   return (
     <div>
@@ -73,10 +73,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           {/* Active attached paper tab */}
           <button
             type="button"
-            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-xl border border-b-0 text-xs sm:text-sm font-semibold relative z-10 -mb-px cursor-pointer shrink-0 ${
+            className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-t-md border border-b-0 text-xs sm:text-sm font-semibold relative z-10 -mb-px cursor-pointer shrink-0 ${
               darkMode
                 ? 'bg-[#111622] border-[#232b3d] text-amber-400'
-                : 'bg-white border-slate-200 text-amber-700'
+                : 'bg-[#fdfbf7] border-[#e6dfd1] text-amber-700'
             }`}
           >
             <span className="sm:hidden">GS</span>
@@ -105,7 +105,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
           <button
             type="button"
             onClick={onPickRandom15}
-            className={`px-3 sm:px-3.5 py-2 rounded-t-xl border border-b-0 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
+            className={`px-3 sm:px-3.5 py-2 rounded-t-md border border-b-0 text-xs font-medium flex items-center gap-1.5 cursor-pointer ${
               isRandomMode
                 ? darkMode
                   ? 'bg-amber-500/15 border-amber-500/60 text-amber-400 font-semibold'
@@ -123,10 +123,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Main Filter Card */}
       <div
-        className={`rounded-b-2xl rounded-tr-none sm:rounded-tr-2xl border p-3.5 sm:p-5 shadow-xl ${
+        className={`rounded-b-md rounded-tr-none sm:rounded-tr-md border p-3.5 sm:p-5 shadow-xl ${
           darkMode
             ? 'bg-[#111622] border-[#232b3d] shadow-black/40'
-            : 'bg-white border-slate-200 shadow-slate-200/60'
+            : 'bg-[#fdfbf7] border-[#e6dfd1] shadow-[#d9d0be]/40'
         }`}
       >
         {/* Search Bar */}
@@ -137,10 +137,10 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             value={filters.search}
             onChange={(e) => onChange({ ...filters, search: e.target.value })}
             placeholder="Search questions or topics..."
-            className={`w-full pl-10 pr-9 py-2.5 rounded-xl border text-sm outline-none ${
+            className={`w-full pl-10 pr-9 py-2.5 rounded-md border text-sm outline-none ${
               darkMode
                 ? 'bg-[#0d121c] border-[#252f42] focus:border-amber-500 text-slate-100 placeholder:text-slate-500'
-                : 'bg-slate-50 border-slate-300 focus:border-amber-500 text-slate-900 placeholder:text-slate-400'
+                : 'bg-[#f7f3eb] border-[#d9d0be] focus:border-amber-500 text-slate-900 placeholder:text-slate-400'
             }`}
           />
           {filters.search ? (

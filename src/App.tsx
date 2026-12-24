@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowUp, ChevronRight } from 'lucide-react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Analytics } from '@vercel/analytics/react';
 import { ALL_QUESTIONS } from './data/questions';
@@ -30,6 +31,26 @@ const SUBJECTS: Subject[] = [
   'Current Affairs',
 ];
 
+// Precompute O(1) lookup maps & lowercase search haystacks once at module load
+const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
+const SEARCH_HAYSTACK = new Map(
+  ALL_QUESTIONS.map((q) => [
+    q.id,
+    [
+      `q${q.qNo ?? q.id}`,
+      q.question,
+      q.subject,
+      q.theme,
+      q.microtheme,
+      ...(q.statements || []),
+      ...(q.pairs ? q.pairs.flatMap((p) => [p.left, p.right]) : []),
+      ...q.options,
+    ]
+      .join(' ')
+      .toLowerCase(),
+  ])
+);
+
 const INITIAL_FILTERS: FilterState = {
   search: '',
   exams: [],
@@ -40,8 +61,54 @@ const INITIAL_FILTERS: FilterState = {
   unattemptedOnly: false,
 };
 
+const VALID_TABS: NavTab[] = ['practice', 'mistakes', 'notebook', 'tests', 'analytics'];
+
+const TAB_LABELS: Record<NavTab, string> = {
+  practice: 'Practice',
+  mistakes: 'Mistake Bank',
+  notebook: 'Notebook',
+  tests: 'PYQ Tests',
+  analytics: 'Analytics',
+};
+
+function readTabFromHash(): NavTab {
+  const raw = window.location.hash.replace('#', '') as NavTab;
+  return VALID_TABS.includes(raw) ? raw : 'practice';
+}
+
 export function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('practice');
+  const [activeTab, setActiveTabState] = useState<NavTab>(() => readTabFromHash());
+
+  const navigateTab = useCallback((next: NavTab) => {
+    setActiveTabState(next);
+    const nextHash = `#${next}`;
+    if (window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleGoBack = useCallback(() => {
+    if (window.history.length > 1 && window.location.hash !== '#practice') {
+      window.history.back();
+    } else {
+      navigateTab('practice');
+    }
+  }, [navigateTab]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveTabState(readTabFromHash());
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onHashChange);
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('popstate', onHashChange);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, []);
+
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.darkMode);
     return saved !== null ? JSON.parse(saved) : true;
@@ -82,8 +149,10 @@ export function App() {
   const [filters, setFilters] = useState<FilterState>(INITIAL_FILTERS);
   const deferredSearch = useDeferredValue(filters.search);
   const [randomIds, setRandomIds] = useState<number[] | null>(null);
-  const [visibleCount, setVisibleCount] = useState(25);
+  const [visibleCount, setVisibleCount] = useState(20);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.darkMode, JSON.stringify(darkMode));
@@ -219,40 +288,39 @@ export function App() {
     }));
   }, [filters.years, filters.subjects, filters.themes]);
 
-  // Filtered Questions (using deferredSearch for zero-lag typing)
-  const filteredQuestions = useMemo(() => {
+  // Filtered Questions (pre-indexed O(1) search; only reacts to attempts when unattemptedOnly is active)
+  const baseFilteredQuestions = useMemo(() => {
     const qLower = deferredSearch.trim().toLowerCase();
-    return ALL_QUESTIONS.filter((q) => {
-      if (filters.exams.length > 0 && !filters.exams.includes(q.exam)) return false;
-      if (filters.years.length > 0 && !filters.years.includes(String(q.year))) return false;
-      if (filters.subjects.length > 0 && !filters.subjects.includes(q.subject)) return false;
-      if (filters.themes.length > 0 && !filters.themes.includes(q.theme)) return false;
-      if (filters.microthemes.length > 0 && !filters.microthemes.includes(q.microtheme))
-        return false;
-      if (filters.unattemptedOnly && attempts[q.id] !== undefined) return false;
+    const examSet = filters.exams.length > 0 ? new Set(filters.exams) : null;
+    const yearSet = filters.years.length > 0 ? new Set(filters.years) : null;
+    const subjectSet = filters.subjects.length > 0 ? new Set(filters.subjects) : null;
+    const themeSet = filters.themes.length > 0 ? new Set(filters.themes) : null;
+    const microthemeSet =
+      filters.microthemes.length > 0 ? new Set(filters.microthemes) : null;
 
-      if (qLower) {
-        const haystack = [
-          `q${q.qNo ?? q.id}`,
-          q.question,
-          q.subject,
-          q.theme,
-          q.microtheme,
-          ...(q.statements || []),
-          ...(q.pairs ? q.pairs.flatMap((p) => [p.left, p.right]) : []),
-          ...q.options,
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(qLower)) return false;
-      }
+    if (!examSet && !yearSet && !subjectSet && !themeSet && !microthemeSet && !qLower) {
+      return ALL_QUESTIONS;
+    }
+
+    return ALL_QUESTIONS.filter((q) => {
+      if (examSet && !examSet.has(q.exam)) return false;
+      if (yearSet && !yearSet.has(String(q.year))) return false;
+      if (subjectSet && !subjectSet.has(q.subject)) return false;
+      if (themeSet && !themeSet.has(q.theme)) return false;
+      if (microthemeSet && !microthemeSet.has(q.microtheme)) return false;
+      if (qLower && !(SEARCH_HAYSTACK.get(q.id) || '').includes(qLower)) return false;
       return true;
     });
-  }, [filters.exams, filters.years, filters.subjects, filters.themes, filters.microthemes, filters.unattemptedOnly, deferredSearch, attempts]);
+  }, [filters.exams, filters.years, filters.subjects, filters.themes, filters.microthemes, deferredSearch]);
+
+  const filteredQuestions = useMemo(() => {
+    if (!filters.unattemptedOnly) return baseFilteredQuestions;
+    return baseFilteredQuestions.filter((q) => attempts[q.id] === undefined);
+  }, [baseFilteredQuestions, filters.unattemptedOnly, attempts]);
 
   // Reset progressive render window when filters change
   useEffect(() => {
-    setVisibleCount(25);
+    setVisibleCount(20);
   }, [filters.exams, filters.years, filters.subjects, filters.themes, filters.microthemes, filters.unattemptedOnly, deferredSearch]);
 
   const handleFiltersChange = useCallback((next: FilterState) => {
@@ -272,9 +340,8 @@ export function App() {
 
   const displayedQuestions = useMemo(() => {
     if (!randomIds) return filteredQuestions;
-    const byId = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
     return randomIds
-      .map((id) => byId.get(id))
+      .map((id) => QUESTION_BY_ID.get(id))
       .filter((q): q is NonNullable<typeof q> => Boolean(q));
   }, [randomIds, filteredQuestions]);
 
@@ -285,10 +352,10 @@ export function App() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          setVisibleCount((c) => Math.min(displayedQuestions.length, c + 25));
+          setVisibleCount((c) => Math.min(displayedQuestions.length, c + 20));
         }
       },
-      { rootMargin: '400px' }
+      { rootMargin: '500px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -305,7 +372,7 @@ export function App() {
       return { ...prev, [qId]: optIdx };
     });
 
-    const q = ALL_QUESTIONS.find((item) => item.id === qId);
+    const q = QUESTION_BY_ID.get(qId);
     if (q && q.correctOption !== undefined) {
       if (optIdx === q.correctOption) {
         // Auto-remove from Mistake Bank when retried and answered correctly
@@ -367,7 +434,7 @@ export function App() {
     >
       <Navbar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={navigateTab}
         darkMode={darkMode}
         onToggleDarkMode={() => setDarkMode((d) => !d)}
         bookmarkCount={bookmarks.length}
@@ -377,7 +444,40 @@ export function App() {
         onResetProgress={handleResetProgress}
       />
 
-      <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-5">
+        {/* Consistent Section Breadcrumb + Back Button on every secondary tab */}
+        {activeTab !== 'practice' && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+              <button
+                type="button"
+                onClick={handleGoBack}
+                className={`px-3 py-1.5 rounded-lg border font-medium flex items-center gap-1.5 cursor-pointer ${
+                  darkMode
+                    ? 'bg-[#111622] border-[#232b3d] text-slate-200 hover:border-amber-500/60 hover:text-amber-400'
+                    : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700 hover:border-amber-500 hover:text-amber-800'
+                }`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back</span>
+              </button>
+
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-slate-400">
+                <button
+                  type="button"
+                  onClick={() => navigateTab('practice')}
+                  className="hover:text-amber-400 cursor-pointer"
+                >
+                  Practice
+                </button>
+                <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                <span className={`font-semibold ${darkMode ? 'text-slate-100' : 'text-slate-900'}`}>
+                  {TAB_LABELS[activeTab]}
+                </span>
+              </nav>
+            </div>
+          </div>
+        )}
         {activeTab === 'practice' && (
           <>
             <FilterPanel
@@ -389,7 +489,7 @@ export function App() {
               themeGroups={themeGroups}
               microthemeGroups={microthemeGroups}
               resultCount={displayedQuestions.length}
-              onStartTestFromFiltered={() => setActiveTab('tests')}
+              onStartTestFromFiltered={() => navigateTab('tests')}
               onClearAll={() => {
                 setRandomIds(null);
                 setFilters(INITIAL_FILTERS);
@@ -401,7 +501,7 @@ export function App() {
 
             {randomIds !== null && (
               <div
-                className={`rounded-xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm ${
+                className={`rounded-md border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm ${
                   darkMode
                     ? 'bg-amber-500/10 border-amber-500/35 text-amber-300'
                     : 'bg-amber-50 border-amber-300 text-amber-900'
@@ -432,10 +532,10 @@ export function App() {
             {/* Question List */}
             {displayedQuestions.length === 0 ? (
               <div
-                className={`rounded-2xl border p-10 text-center ${
+                className={`rounded-md border p-10 text-center ${
                   darkMode
                     ? 'bg-[#131824] border-[#1f2937] text-slate-300'
-                    : 'bg-white border-slate-200 text-slate-700'
+                    : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-700'
                 }`}
               >
                 <p className="text-base font-semibold mb-2">No matching questions found</p>
@@ -444,7 +544,7 @@ export function App() {
                 </p>
                 <button
                   onClick={() => setFilters(INITIAL_FILTERS)}
-                  className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm cursor-pointer"
+                  className="px-4 py-2 rounded-md bg-amber-500 text-slate-950 font-semibold text-sm cursor-pointer"
                 >
                   Clear all filters
                 </button>
@@ -458,9 +558,10 @@ export function App() {
                     selectedOption={attempts[q.id]}
                     onSelectOption={handleSelectOption}
                     onClearAttempt={handleClearAttempt}
-                    isBookmarked={bookmarks.includes(q.id)}
+                    isBookmarked={bookmarkSet.has(q.id)}
                     onToggleBookmark={handleToggleBookmark}
                     darkMode={darkMode}
+                    searchQuery={deferredSearch}
                   />
                 ))}
                 {visibleCount < displayedQuestions.length && (
@@ -484,7 +585,7 @@ export function App() {
             onResetAllMistakeAttempts={handleResetAllMistakeAttempts}
             onToggleBookmark={handleToggleBookmark}
             onClearMistakeBank={handleClearMistakeBank}
-            onGoToPractice={() => setActiveTab('practice')}
+            onGoToPractice={() => navigateTab('practice')}
             darkMode={darkMode}
           />
         )}
@@ -496,7 +597,7 @@ export function App() {
             darkMode={darkMode}
             bookmarks={bookmarks}
             onToggleBookmark={handleToggleBookmark}
-            onExitToPractice={() => setActiveTab('practice')}
+            onExitToPractice={() => navigateTab('practice')}
             onRecordTestResults={handleRecordTestResults}
           />
         )}
@@ -511,7 +612,7 @@ export function App() {
             onClearAttempt={handleClearAttempt}
             onToggleBookmark={handleToggleBookmark}
             darkMode={darkMode}
-            onGoToPractice={() => setActiveTab('practice')}
+            onGoToPractice={() => navigateTab('practice')}
           />
         )}
 
@@ -522,11 +623,25 @@ export function App() {
             darkMode={darkMode}
             onPracticeSubject={(sub) => {
               setFilters({ ...INITIAL_FILTERS, subjects: [sub] });
-              setActiveTab('practice');
+              navigateTab('practice');
             }}
           />
         )}
       </main>
+
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        className={`fixed bottom-5 right-5 z-40 p-3 rounded-full border shadow-lg cursor-pointer transition-transform hover:scale-105 active:scale-95 ${
+          darkMode
+            ? 'bg-[#141a26] border-[#2b364d] text-amber-400 hover:bg-[#1c2436]'
+            : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-900 hover:bg-[#efe9dc]'
+        }`}
+        title="Back to top"
+        aria-label="Back to top"
+      >
+        <ArrowUp className="w-5 h-5" />
+      </button>
       <SpeedInsights />
       <Analytics />
     </div>

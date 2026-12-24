@@ -33,14 +33,14 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
   return (
     <div className="space-y-5">
       <div
-        className={`rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-3 ${
+        className={`rounded-md border p-5 flex flex-wrap items-center justify-between gap-3 ${
           darkMode
             ? 'bg-[#131824] border-[#1f2937] text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
+            : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
         }`}
       >
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <div className="w-10 h-10 rounded-md bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
             <BookMarked className="w-5 h-5" />
           </div>
           <div>
@@ -54,10 +54,10 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
 
       {savedQuestions.length === 0 ? (
         <div
-          className={`rounded-2xl border p-10 text-center ${
+          className={`rounded-md border p-10 text-center ${
             darkMode
               ? 'bg-[#131824] border-[#1f2937] text-slate-300'
-              : 'bg-white border-slate-200 text-slate-700'
+              : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-700'
           }`}
         >
           <StickyNote className="w-10 h-10 text-amber-400 mx-auto mb-3 opacity-80" />
@@ -67,7 +67,7 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
           </p>
           <button
             onClick={onGoToPractice}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
+            className="px-4 py-2 rounded-md bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm cursor-pointer"
           >
             Browse Questions
           </button>
