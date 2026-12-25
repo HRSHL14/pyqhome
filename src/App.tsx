@@ -28,6 +28,7 @@ const SUBJECTS: Subject[] = [
   'Economy',
   'Science & Tech',
   'Polity',
+  'Society',
   'Current Affairs',
 ];
 
@@ -191,8 +192,12 @@ export function App() {
   }, []);
 
   const yearGroups: DropdownGroup[] = useMemo(() => {
+    const base =
+      filters.exams.length > 0
+        ? ALL_QUESTIONS.filter((q) => filters.exams.includes(q.exam))
+        : ALL_QUESTIONS;
     const counts = new Map<number, number>();
-    ALL_QUESTIONS.forEach((q) => counts.set(q.year, (counts.get(q.year) || 0) + 1));
+    base.forEach((q) => counts.set(q.year, (counts.get(q.year) || 0) + 1));
     const sorted = Array.from(counts.entries()).sort((a, b) => b[0] - a[0]);
     return [
       {
@@ -204,13 +209,16 @@ export function App() {
         })),
       },
     ];
-  }, []);
+  }, [filters.exams]);
 
   const subjectGroups: DropdownGroup[] = useMemo(() => {
-    const base =
-      filters.years.length > 0
-        ? ALL_QUESTIONS.filter((q) => filters.years.includes(String(q.year)))
-        : ALL_QUESTIONS;
+    let base = ALL_QUESTIONS;
+    if (filters.exams.length > 0) {
+      base = base.filter((q) => filters.exams.includes(q.exam));
+    }
+    if (filters.years.length > 0) {
+      base = base.filter((q) => filters.years.includes(String(q.year)));
+    }
     const counts = new Map<string, number>();
     base.forEach((q) => counts.set(q.subject, (counts.get(q.subject) || 0) + 1));
     return [
@@ -223,10 +231,13 @@ export function App() {
         })),
       },
     ];
-  }, [filters.years]);
+  }, [filters.exams, filters.years]);
 
   const themeGroups: DropdownGroup[] = useMemo(() => {
     let base = ALL_QUESTIONS;
+    if (filters.exams.length > 0) {
+      base = base.filter((q) => filters.exams.includes(q.exam));
+    }
     if (filters.years.length > 0) {
       base = base.filter((q) => filters.years.includes(String(q.year)));
     }
@@ -254,10 +265,13 @@ export function App() {
           })),
       };
     });
-  }, [filters.years, filters.subjects]);
+  }, [filters.exams, filters.years, filters.subjects]);
 
   const microthemeGroups: DropdownGroup[] = useMemo(() => {
     let base = ALL_QUESTIONS;
+    if (filters.exams.length > 0) {
+      base = base.filter((q) => filters.exams.includes(q.exam));
+    }
     if (filters.years.length > 0) {
       base = base.filter((q) => filters.years.includes(String(q.year)));
     }
@@ -286,7 +300,7 @@ export function App() {
           count,
         })),
     }));
-  }, [filters.years, filters.subjects, filters.themes]);
+  }, [filters.exams, filters.years, filters.subjects, filters.themes]);
 
   // Filtered Questions (pre-indexed O(1) search; only reacts to attempts when unattemptedOnly is active)
   const baseFilteredQuestions = useMemo(() => {
@@ -325,11 +339,48 @@ export function App() {
 
   const handleFiltersChange = useCallback((next: FilterState) => {
     setRandomIds(null);
-    setFilters(next);
+
+    // Prune incompatible downstream selections when Exam / Year / Subject / Theme change
+    const byExam =
+      next.exams.length > 0
+        ? ALL_QUESTIONS.filter((q) => next.exams.includes(q.exam))
+        : ALL_QUESTIONS;
+    const validYears = new Set(byExam.map((q) => String(q.year)));
+    const prunedYears = next.years.filter((y) => validYears.has(y));
+
+    const byExamYear =
+      prunedYears.length > 0
+        ? byExam.filter((q) => prunedYears.includes(String(q.year)))
+        : byExam;
+    const validSubjects = new Set<string>(byExamYear.map((q) => q.subject));
+    const prunedSubjects = next.subjects.filter((s) => validSubjects.has(s));
+
+    const bySub =
+      prunedSubjects.length > 0
+        ? byExamYear.filter((q) => prunedSubjects.includes(q.subject))
+        : byExamYear;
+    const validThemes = new Set(bySub.map((q) => q.theme));
+    const prunedThemes = next.themes.filter((t) => validThemes.has(t));
+
+    const byTheme =
+      prunedThemes.length > 0
+        ? bySub.filter((q) => prunedThemes.includes(q.theme))
+        : bySub;
+    const validMicros = new Set(byTheme.map((q) => q.microtheme));
+    const prunedMicros = next.microthemes.filter((m) => validMicros.has(m));
+
+    setFilters({
+      ...next,
+      years: prunedYears,
+      subjects: prunedSubjects,
+      themes: prunedThemes,
+      microthemes: prunedMicros,
+    });
   }, []);
 
   const handlePickRandom15 = useCallback(() => {
-    const pool = filteredQuestions.length > 0 ? filteredQuestions : ALL_QUESTIONS;
+    const mcqFiltered = filteredQuestions.filter((q) => !q.isDescriptive);
+    const pool = mcqFiltered.length > 0 ? mcqFiltered : ALL_QUESTIONS.filter((q) => !q.isDescriptive);
     const copy = [...pool];
     for (let i = copy.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));

@@ -89,17 +89,36 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
           </span>
           <span
             className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
-              darkMode
+              question.isDescriptive
+                ? darkMode
+                  ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                : darkMode
                 ? 'bg-sky-500/15 text-sky-400 border border-sky-500/25'
                 : 'bg-sky-50 text-sky-700 border border-sky-200'
             }`}
           >
             {question.exam} {question.year}
           </span>
+          {question.isDescriptive && (
+            <span
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                question.paper === 'Essay'
+                  ? darkMode
+                    ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
+                    : 'bg-purple-50 text-purple-800 border border-purple-200'
+                  : darkMode
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              }`}
+            >
+              {question.paper}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5">
-          {mode === 'practice' && onClearAttempt && (
+          {!question.isDescriptive && mode === 'practice' && onClearAttempt && (
             <button
               type="button"
               onClick={() => onClearAttempt(question.id)}
@@ -184,7 +203,29 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
         )}
       </div>
 
-      {/* Options */}
+      {/* Options (or Google Search action for descriptive Mains questions) */}
+      {question.isDescriptive ? (
+        <div
+          className={`pt-3 mt-1 border-t flex items-center justify-end gap-2 ${
+            darkMode ? 'border-[#1f2937]' : 'border-[#e6dfd1]'
+          }`}
+        >
+          <a
+            href={`https://www.google.com/search?q=${encodeURIComponent(
+              `MPSC Mains ${question.paper} ${question.question} ${(question.statements || []).join(' ')}`.trim()
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`px-3 py-1.5 rounded-md text-xs font-medium border ${
+              darkMode
+                ? 'bg-[#161c2a] border-[#263147] text-slate-200 hover:border-amber-500/50'
+                : 'bg-[#f7f3eb] border-[#d9d0be] text-slate-800 hover:border-amber-500'
+            }`}
+          >
+            Google search
+          </a>
+        </div>
+      ) : (
       <div className="space-y-2.5">
         {question.options.map((opt, idx) => {
           const isSelected = selectedOption === idx;
@@ -259,9 +300,10 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
           );
         })}
       </div>
+      )}
 
       {/* Explanation / Key Status */}
-      {revealResult && (
+      {!question.isDescriptive && revealResult && (
         <div
           className={`mt-4 p-3.5 sm:p-4 rounded-md border text-xs sm:text-sm leading-relaxed space-y-3 ${
             hasKnownKey

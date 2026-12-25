@@ -75,9 +75,10 @@ export const TestMode: React.FC<TestModeProps> = ({
 
   const activeQuestions = useMemo(() => {
     if (testSource === 'year') {
-      return allQuestions.filter((q) => q.year === selectedYear);
+      return allQuestions.filter((q) => !q.isDescriptive && q.year === selectedYear);
     }
-    return filteredQuestions.length > 0 ? filteredQuestions : allQuestions;
+    const filteredMcq = filteredQuestions.filter((q) => !q.isDescriptive);
+    return filteredMcq.length > 0 ? filteredMcq : allQuestions.filter((q) => !q.isDescriptive);
   }, [testSource, selectedYear, allQuestions, filteredQuestions]);
 
   const initialDurationSeconds = useMemo(() => {
