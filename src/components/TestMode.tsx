@@ -18,7 +18,9 @@ import {
   AlertTriangle,
   Eraser,
   LayoutGrid,
+  LogOut,
   X,
+  Shuffle,
 } from 'lucide-react';
 import type { Question, Subject } from '../types/question';
 import { QuestionCard } from './QuestionCard';
@@ -34,7 +36,27 @@ interface TestModeProps {
 }
 
 type TestSource = 'year' | 'filtered';
+type CustomTestType = 'sectional' | 'full';
 type ReviewFilter = 'all' | 'wrong' | 'correct' | 'skipped' | 'marked';
+
+const QUESTION_COUNTS = [15, 25, 50, 100] as const;
+const TIME_LIMITS_MINS = [
+  { label: 'Auto', value: 0 },
+  { label: '15m', value: 15 },
+  { label: '30m', value: 30 },
+  { label: '60m', value: 60 },
+  { label: '90m', value: 90 },
+  { label: '120m', value: 120 },
+] as const;
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 const SUBJECT_ORDER: Subject[] = [
   'History',
@@ -55,13 +77,44 @@ export const TestMode: React.FC<TestModeProps> = ({
   onExitToPractice,
   onRecordTestResults,
 }) => {
-  const availableYears = useMemo(
-    () => Array.from(new Set(allQuestions.map((q) => q.year))).sort((a, b) => b - a),
+  const allMcqQuestions = useMemo(
+    () => allQuestions.filter((q) => !q.isDescriptive),
     [allQuestions]
   );
 
+  const filteredMcqQuestions = useMemo(
+    () => filteredQuestions.filter((q) => !q.isDescriptive),
+    [filteredQuestions]
+  );
+
+  const isPracticeSubset =
+    filteredMcqQuestions.length > 0 && filteredMcqQuestions.length < allMcqQuestions.length;
+
+  const availableYears = useMemo(
+    () => Array.from(new Set(allMcqQuestions.map((q) => q.year))).sort((a, b) => b - a),
+    [allMcqQuestions]
+  );
+
+  const subjectCounts = useMemo(() => {
+    const map = new Map<Subject, number>();
+    SUBJECT_ORDER.forEach((s) => map.set(s, 0));
+    allMcqQuestions.forEach((q) => {
+      if (map.has(q.subject)) {
+        map.set(q.subject, (map.get(q.subject) ?? 0) + 1);
+      }
+    });
+    return map;
+  }, [allMcqQuestions]);
+
   const [testSource, setTestSource] = useState<TestSource>('year');
   const [selectedYear, setSelectedYear] = useState<number>(() => availableYears[0] ?? 2026);
+  const [customTestType, setCustomTestType] = useState<CustomTestType>('sectional');
+  const [selectedSubjects, setSelectedSubjects] = useState<Subject[]>(['History']);
+  const [usePracticeFilters, setUsePracticeFilters] = useState(false);
+  const [questionCount, setQuestionCount] = useState<number>(25);
+  const [customMinutes, setCustomMinutes] = useState<number>(0); // 0 = auto
+  const [shuffleQuestions, setShuffleQuestions] = useState(true);
+  const [frozenQuestions, setFrozenQuestions] = useState<Question[] | null>(null);
   const [started, setStarted] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -73,19 +126,46 @@ export const TestMode: React.FC<TestModeProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobilePaletteOpen, setMobilePaletteOpen] = useState(false);
 
-  const activeQuestions = useMemo(() => {
+  const poolQuestions = useMemo(() => {
     if (testSource === 'year') {
-      return allQuestions.filter((q) => !q.isDescriptive && q.year === selectedYear);
+      return allMcqQuestions.filter((q) => q.year === selectedYear);
     }
-    const filteredMcq = filteredQuestions.filter((q) => !q.isDescriptive);
-    return filteredMcq.length > 0 ? filteredMcq : allQuestions.filter((q) => !q.isDescriptive);
-  }, [testSource, selectedYear, allQuestions, filteredQuestions]);
+    if (usePracticeFilters && isPracticeSubset) {
+      return filteredMcqQuestions;
+    }
+    if (customTestType === 'sectional') {
+      if (selectedSubjects.length === 0) return [];
+      return allMcqQuestions.filter((q) => selectedSubjects.includes(q.subject));
+    }
+    return allMcqQuestions;
+  }, [
+    testSource,
+    selectedYear,
+    usePracticeFilters,
+    isPracticeSubset,
+    filteredMcqQuestions,
+    customTestType,
+    selectedSubjects,
+    allMcqQuestions,
+  ]);
+
+  const plannedQuestionCount = useMemo(() => {
+    if (testSource === 'year') return poolQuestions.length;
+    return Math.min(questionCount, poolQuestions.length);
+  }, [testSource, questionCount, poolQuestions.length]);
+
+  const activeQuestions = useMemo(() => {
+    if (frozenQuestions) return frozenQuestions;
+    if (testSource === 'year') return poolQuestions;
+    return poolQuestions.slice(0, plannedQuestionCount);
+  }, [frozenQuestions, testSource, poolQuestions, plannedQuestionCount]);
 
   const initialDurationSeconds = useMemo(() => {
     if (testSource === 'year') return 2 * 60 * 60; // 2 hours
-    if (activeQuestions.length === 100) return 2 * 60 * 60;
-    return Math.max(60, activeQuestions.length * 72);
-  }, [testSource, activeQuestions.length]);
+    if (customMinutes > 0) return customMinutes * 60;
+    if (plannedQuestionCount === 100) return 2 * 60 * 60;
+    return Math.max(60, plannedQuestionCount * 72);
+  }, [testSource, customMinutes, plannedQuestionCount]);
 
   const [secondsLeft, setSecondsLeft] = useState(initialDurationSeconds);
 
@@ -250,10 +330,71 @@ export const TestMode: React.FC<TestModeProps> = ({
     }, []);
   }, [submitted, reviewFilter, activeQuestions, answers, markedReview]);
 
+  const toggleSubject = (subject: Subject) => {
+    setSelectedSubjects((prev) =>
+      prev.includes(subject) ? prev.filter((s) => s !== subject) : [...prev, subject]
+    );
+  };
+
+  const handleSelectCustomType = (type: CustomTestType) => {
+    setCustomTestType(type);
+    setUsePracticeFilters(false);
+    if (type === 'full') {
+      setQuestionCount(100);
+      setCustomMinutes(120);
+    } else {
+      setQuestionCount(25);
+      setCustomMinutes(0);
+      if (selectedSubjects.length === 0) {
+        setSelectedSubjects(['History']);
+      }
+    }
+  };
+
+  const buildQuestionsForStart = (): Question[] => {
+    if (testSource === 'year') return poolQuestions;
+    const base = shuffleQuestions ? shuffleArray(poolQuestions) : poolQuestions;
+    const targetCount = Math.min(questionCount, base.length);
+    if (customTestType === 'full' && !usePracticeFilters && targetCount > 0 && targetCount < base.length) {
+      const bySub = new Map<Subject, Question[]>();
+      SUBJECT_ORDER.forEach((s) => bySub.set(s, []));
+      base.forEach((q) => {
+        if (bySub.has(q.subject)) bySub.get(q.subject)!.push(q);
+      });
+      const total = base.length;
+      const picked: Question[] = [];
+      const usedIds = new Set<number>();
+      SUBJECT_ORDER.forEach((s) => {
+        const list = bySub.get(s) ?? [];
+        const quota = Math.round((list.length / total) * targetCount);
+        list.slice(0, quota).forEach((q) => {
+          if (picked.length < targetCount && !usedIds.has(q.id)) {
+            picked.push(q);
+            usedIds.add(q.id);
+          }
+        });
+      });
+      if (picked.length < targetCount) {
+        for (const q of base) {
+          if (picked.length >= targetCount) break;
+          if (!usedIds.has(q.id)) {
+            picked.push(q);
+            usedIds.add(q.id);
+          }
+        }
+      }
+      return shuffleQuestions ? shuffleArray(picked) : picked;
+    }
+    return base.slice(0, targetCount);
+  };
+
   const handleStartTest = () => {
+    const chosen = buildQuestionsForStart();
+    if (chosen.length === 0) return;
+    setFrozenQuestions(chosen);
     setAnswers({});
     setMarkedReview([]);
-    setVisitedIds(activeQuestions[0] ? [activeQuestions[0].id] : []);
+    setVisitedIds(chosen[0] ? [chosen[0].id] : []);
     setCurrentIndex(0);
     setSubmitted(false);
     setReviewFilter('all');
@@ -288,11 +429,16 @@ export const TestMode: React.FC<TestModeProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [submitted]);
 
+  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
+
   const handleBackToSetup = () => {
     if (document.fullscreenElement) {
       document.exitFullscreen?.().catch(() => {});
     }
+    setConfirmExitOpen(false);
+    setConfirmSubmitOpen(false);
     setStarted(false);
+    setFrozenQuestions(null);
     setSubmitted(false);
     setAnswers({});
     setMarkedReview([]);
@@ -347,7 +493,7 @@ export const TestMode: React.FC<TestModeProps> = ({
       >
         {/* Header + Segmented Mode Switcher */}
         <div
-          className={`px-5 py-4 border-b flex flex-wrap items-center justify-between gap-3 ${
+          className={`px-3.5 sm:px-5 py-3.5 sm:py-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
             darkMode ? 'border-[#1e2636]' : 'border-[#e6dfd1]'
           }`}
         >
@@ -359,7 +505,7 @@ export const TestMode: React.FC<TestModeProps> = ({
           </div>
 
           <div
-            className={`inline-flex p-1 rounded-md border text-xs font-medium ${
+            className={`grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-md border text-xs font-medium ${
               darkMode
                 ? 'bg-[#0b0e14] border-[#232b3d]'
                 : 'bg-[#f2ede3] border-[#e6dfd1]'
@@ -368,7 +514,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             <button
               type="button"
               onClick={() => setTestSource('year')}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md flex items-center justify-center gap-1.5 cursor-pointer ${
                 testSource === 'year'
                   ? darkMode
                     ? 'bg-[#1c2436] text-amber-400 font-semibold'
@@ -376,13 +522,13 @@ export const TestMode: React.FC<TestModeProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Year Paper (2 Hrs)</span>
+              <Calendar className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Year Paper</span>
             </button>
             <button
               type="button"
               onClick={() => setTestSource('filtered')}
-              className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer ${
+              className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-md flex items-center justify-center gap-1.5 cursor-pointer ${
                 testSource === 'filtered'
                   ? darkMode
                     ? 'bg-[#1c2436] text-amber-400 font-semibold'
@@ -390,14 +536,14 @@ export const TestMode: React.FC<TestModeProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Filtered ({filteredQuestions.length})</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Sectional / Full</span>
             </button>
           </div>
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4">
+        <div className="p-3.5 sm:p-5 space-y-4">
           {testSource === 'year' ? (
             <div
               className={`rounded-md border divide-y ${
@@ -407,7 +553,7 @@ export const TestMode: React.FC<TestModeProps> = ({
               }`}
             >
               {availableYears.map((yr) => {
-                const count = allQuestions.filter((q) => q.year === yr).length;
+                const count = allMcqQuestions.filter((q) => q.year === yr).length;
                 const isSelected = selectedYear === yr;
                 return (
                   <button
@@ -461,39 +607,238 @@ export const TestMode: React.FC<TestModeProps> = ({
             </div>
           ) : (
             <div
-              className={`rounded-md border p-4 flex flex-wrap items-center justify-between gap-3 ${
+              className={`rounded-md border p-4 space-y-4 ${
                 darkMode
                   ? 'bg-[#0d121c] border-[#1f2937]'
                   : 'bg-[#f7f3eb] border-[#e6dfd1]'
               }`}
             >
-              <div>
-                <div className="text-sm font-semibold">Custom Filtered Question Set</div>
-                <div className="text-xs text-slate-400 mt-0.5">
-                  {activeQuestions.length} Questions • {durationLabel} time limit • +1 / −0.25 marking
+              {/* Sectional vs Full-Length */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-semibold">Build Custom Mock Test</div>
+                  <div className="text-xs text-slate-400 mt-0.5">
+                    {plannedQuestionCount} Questions • {durationLabel} time limit • +1 / −0.25 marking
+                  </div>
+                </div>
+
+                <div
+                  className={`grid grid-cols-2 sm:inline-flex w-full sm:w-auto p-1 rounded-md border text-xs font-medium ${
+                    darkMode
+                      ? 'bg-[#0b0e14] border-[#232b3d]'
+                      : 'bg-[#efe9dc] border-[#dfd7c5]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCustomType('sectional')}
+                    className={`px-3 py-2 sm:py-1.5 rounded-md text-center cursor-pointer ${
+                      customTestType === 'sectional' && !usePracticeFilters
+                        ? darkMode
+                          ? 'bg-[#1c2436] text-amber-400 font-semibold'
+                          : 'bg-[#fdfbf7] text-slate-900 shadow-sm font-semibold'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    Sectional
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectCustomType('full')}
+                    className={`px-3 py-1.5 rounded-md cursor-pointer ${
+                      customTestType === 'full' && !usePracticeFilters
+                        ? darkMode
+                          ? 'bg-[#1c2436] text-amber-400 font-semibold'
+                          : 'bg-[#fdfbf7] text-slate-900 shadow-sm font-semibold'
+                        : 'text-slate-500 hover:text-slate-700'
+                    }`}
+                  >
+                    Full-Length
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={onExitToPractice}
-                className="text-xs text-sky-400 hover:text-sky-300 underline underline-offset-4 cursor-pointer"
-              >
-                Adjust Filters
-              </button>
+
+              {/* Practice Filters Option */}
+              {isPracticeSubset && (
+                <div
+                  className={`px-3 py-2 rounded-md border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                    usePracticeFilters
+                      ? darkMode
+                        ? 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                        : 'bg-amber-50 border-amber-300 text-amber-900'
+                      : darkMode
+                      ? 'bg-[#111622] border-[#232b3d] text-slate-300'
+                      : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-700'
+                  }`}
+                >
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={usePracticeFilters}
+                      onChange={(e) => setUsePracticeFilters(e.target.checked)}
+                      className="accent-amber-500 cursor-pointer"
+                    />
+                    <span>
+                      Use current Practice filters ({filteredMcqQuestions.length} MCQs)
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={onExitToPractice}
+                    className="text-sky-500 hover:text-sky-400 underline underline-offset-2 cursor-pointer"
+                  >
+                    Adjust Filters
+                  </button>
+                </div>
+              )}
+
+              {/* Subject Picker for Sectional */}
+              {customTestType === 'sectional' && !usePracticeFilters && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-slate-400">Select Subject(s)</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSubjects([...SUBJECT_ORDER])}
+                        className="text-amber-500 hover:text-amber-400 cursor-pointer"
+                      >
+                        All
+                      </button>
+                      <span className="text-slate-500">|</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedSubjects([])}
+                        className="text-slate-400 hover:text-slate-300 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {SUBJECT_ORDER.map((sub) => {
+                      const active = selectedSubjects.includes(sub);
+                      const count = subjectCounts.get(sub) ?? 0;
+                      return (
+                        <button
+                          key={sub}
+                          type="button"
+                          onClick={() => toggleSubject(sub)}
+                          className={`px-2.5 py-1.5 rounded-md text-xs font-medium border flex items-center gap-1.5 cursor-pointer ${
+                            active
+                              ? darkMode
+                                ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+                                : 'bg-amber-100 border-amber-400 text-amber-900'
+                              : darkMode
+                              ? 'bg-[#111622] border-[#252f42] text-slate-300 hover:border-slate-500'
+                              : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700 hover:border-amber-400'
+                          }`}
+                        >
+                          <span>{sub}</span>
+                          <span className="text-[11px] opacity-70">{count}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {customTestType === 'full' && !usePracticeFilters && (
+                <div
+                  className={`px-3 py-2 rounded-md border text-xs ${
+                    darkMode
+                      ? 'bg-[#111622] border-[#232b3d] text-slate-300'
+                      : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-600'
+                  }`}
+                >
+                  Draws a balanced mix across all 7 Prelims subjects from your {allMcqQuestions.length} PYQs.
+                </div>
+              )}
+
+              {/* Question Count, Time Limit & Order */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-slate-400">Questions</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUESTION_COUNTS.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setQuestionCount(n)}
+                        className={`px-2.5 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                          questionCount === n
+                            ? darkMode
+                              ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+                              : 'bg-amber-100 border-amber-400 text-amber-900'
+                            : darkMode
+                            ? 'bg-[#111622] border-[#252f42] text-slate-300'
+                            : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-slate-400">Time Limit</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TIME_LIMITS_MINS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setCustomMinutes(opt.value)}
+                        className={`px-2 py-1 rounded-md text-xs font-medium border cursor-pointer ${
+                          customMinutes === opt.value
+                            ? darkMode
+                              ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+                              : 'bg-amber-100 border-amber-400 text-amber-900'
+                            : darkMode
+                            ? 'bg-[#111622] border-[#252f42] text-slate-300'
+                            : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-slate-400">Question Order</div>
+                  <button
+                    type="button"
+                    onClick={() => setShuffleQuestions((v) => !v)}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium border inline-flex items-center gap-1.5 cursor-pointer ${
+                      shuffleQuestions
+                        ? darkMode
+                          ? 'bg-amber-500/15 border-amber-500/60 text-amber-300'
+                          : 'bg-amber-100 border-amber-400 text-amber-900'
+                        : darkMode
+                        ? 'bg-[#111622] border-[#252f42] text-slate-300'
+                        : 'bg-[#fdfbf7] border-[#d9d0be] text-slate-700'
+                    }`}
+                  >
+                    <Shuffle className="w-3 h-3" />
+                    <span>{shuffleQuestions ? 'Shuffled' : 'In Order'}</span>
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
           {/* Footer Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <p className="text-xs text-slate-400">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+            <p className="text-[11px] sm:text-xs text-slate-400">
               Starts in strict fullscreen • Auto-submits at 00:00:00 • No paper switching mid-exam
             </p>
 
-            <div className="flex items-center gap-2.5 ml-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto sm:ml-auto">
               <button
                 type="button"
                 onClick={onExitToPractice}
-                className={`px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium border cursor-pointer ${
+                className={`px-3.5 py-2.5 sm:py-2 rounded-md text-xs sm:text-sm font-medium border cursor-pointer shrink-0 ${
                   darkMode
                     ? 'border-[#263044] text-slate-300 hover:bg-white/5'
                     : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
@@ -504,13 +849,13 @@ export const TestMode: React.FC<TestModeProps> = ({
               <button
                 type="button"
                 onClick={handleStartTest}
-                disabled={activeQuestions.length === 0}
-                className="px-4 py-2 rounded-md text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                disabled={plannedQuestionCount === 0}
+                className="flex-1 sm:flex-none justify-center px-4 py-2.5 sm:py-2 rounded-md text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 {testSource === 'year'
                   ? `Start ${selectedYear} CBT`
-                  : `Start CBT (${activeQuestions.length} Qs)`}
+                  : `Start ${customTestType === 'full' && !usePracticeFilters ? 'Full-Length' : 'Sectional'} CBT (${plannedQuestionCount} Qs)`}
               </button>
             </div>
           </div>
@@ -537,29 +882,31 @@ export const TestMode: React.FC<TestModeProps> = ({
       >
         {/* CBT Top Bar (No Change Paper, No Site Nav) */}
         <header
-          className={`shrink-0 border-b px-4 sm:px-6 h-16 flex items-center justify-between gap-3 ${
+          className={`shrink-0 border-b px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 ${
             darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-[#fdfbf7] border-[#e6dfd1]'
           }`}
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className={`w-9 h-9 rounded-lg p-0.5 border shrink-0 ${darkMode ? 'bg-white border-slate-200/80' : 'bg-[#fdfbf7] border-[#e6dfd1]'}`}>
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg p-0.5 border shrink-0 ${darkMode ? 'bg-white border-slate-200/80' : 'bg-[#fdfbf7] border-[#e6dfd1]'}`}>
               <img src="/mpsc-logo.png" alt="MPSC" className="w-full h-full object-contain" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 hidden sm:block">
               <div className="text-sm sm:text-base font-bold truncate">
                 {testSource === 'year'
                   ? `MPSC Rajyaseva Pre ${selectedYear} — CBT`
-                  : 'MPSC PYQ Filtered CBT'}
+                  : customTestType === 'full' && !usePracticeFilters
+                  ? 'MPSC Full-Length CBT'
+                  : 'MPSC Sectional CBT'}
               </div>
-              <div className="text-[11px] text-slate-400">
-                GS Paper I • +1 / -0.25 Marking
+              <div className="text-[11px] text-slate-400 truncate">
+                GS Paper I • +1 / −0.25 Marking
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <div
-              className={`px-3 py-1.5 rounded-md border flex items-center gap-2 font-mono text-sm sm:text-base font-bold ${
+              className={`px-2 sm:px-3 py-1.5 rounded-md border flex items-center gap-1.5 sm:gap-2 font-mono text-xs sm:text-base font-bold ${
                 secondsLeft < 300
                   ? 'bg-rose-500/15 border-rose-500 text-rose-400 animate-pulse'
                   : darkMode
@@ -567,7 +914,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                   : 'bg-amber-50 border-amber-300 text-amber-700'
               }`}
             >
-              <Clock className="w-4 h-4" />
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>{formatTime(secondsLeft)}</span>
             </div>
 
@@ -596,6 +943,20 @@ export const TestMode: React.FC<TestModeProps> = ({
               aria-label="Open Question Palette"
             >
               <LayoutGrid className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setConfirmExitOpen(true)}
+              className={`p-2 sm:px-3.5 sm:py-2 rounded-md border font-semibold text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer ${
+                darkMode
+                  ? 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                  : 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100'
+              }`}
+              title="Exit CBT Test"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Exit</span>
             </button>
 
             <button
@@ -642,29 +1003,31 @@ export const TestMode: React.FC<TestModeProps> = ({
                   darkMode={darkMode}
                   mode="test"
                   showAnswerInTest={false}
+                  displayNumber={currentIndex + 1}
                 />
               </div>
             </div>
 
             {/* Classic CBT Bottom Action Bar */}
             <div
-              className={`shrink-0 border-t px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 ${
+              className={`shrink-0 border-t px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
                 darkMode ? 'bg-[#111622] border-[#1f2937]' : 'bg-[#fdfbf7] border-[#e6dfd1]'
               }`}
             >
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleClearResponse(currentQuestion.id)}
                   disabled={answers[currentQuestion.id] === undefined}
-                  className={`px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${
+                  className={`px-2.5 sm:px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-40 ${
                     darkMode
                       ? 'border-[#283349] text-slate-300 hover:bg-white/5'
                       : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                   }`}
                 >
-                  <Eraser className="w-3.5 h-3.5" />
-                  <span>Clear Response</span>
+                  <Eraser className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">Clear</span>
+                  <span className="hidden sm:inline">Clear Response</span>
                 </button>
 
                 <button
@@ -675,7 +1038,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                       setCurrentIndex((i) => i + 1);
                     }
                   }}
-                  className={`px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-2 rounded-md border text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer ${
                     markedReview.includes(currentQuestion.id)
                       ? 'bg-purple-500/20 border-purple-500 text-purple-300'
                       : darkMode
@@ -683,8 +1046,11 @@ export const TestMode: React.FC<TestModeProps> = ({
                       : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
                   }`}
                 >
-                  <Flag className="w-3.5 h-3.5" />
-                  <span>
+                  <Flag className="w-3.5 h-3.5 shrink-0" />
+                  <span className="sm:hidden">
+                    {markedReview.includes(currentQuestion.id) ? 'Unmark' : 'Review & Next'}
+                  </span>
+                  <span className="hidden sm:inline">
                     {markedReview.includes(currentQuestion.id)
                       ? 'Unmark Review'
                       : 'Mark for Review & Next'}
@@ -692,7 +1058,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
@@ -787,7 +1153,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                         isCurrent ? 'ring-2 ring-amber-400' : ''
                       }`}
                     >
-                      {q.qNo ?? q.id}
+                      {idx + 1}
                     </button>
                   );
                 })}
@@ -818,6 +1184,24 @@ export const TestMode: React.FC<TestModeProps> = ({
                 >
                   <X className="w-4 h-4" />
                 </button>
+              </div>
+              <div className="px-4 py-2.5 border-b border-slate-700/20 grid grid-cols-2 gap-1.5 text-[11px]">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-sm bg-emerald-500/20 border border-emerald-500 text-emerald-500 flex items-center justify-center font-bold">{answeredCount}</span>
+                  <span>Answered</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-sm bg-rose-500/15 border border-rose-500/60 text-rose-500 flex items-center justify-center font-bold">{notAnsweredVisitedCount}</span>
+                  <span>Not Answered</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-4 h-4 rounded-sm bg-purple-500/20 border border-purple-500 text-purple-500 flex items-center justify-center font-bold">{markedReview.length}</span>
+                  <span>Marked</span>
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className={`w-4 h-4 rounded-sm border flex items-center justify-center font-bold ${darkMode ? 'bg-[#1a2234] border-[#2b364f] text-slate-400' : 'bg-[#f2ede3] border-[#d9d0be] text-slate-600'}`}>{notVisitedCount}</span>
+                  <span>Not Visited</span>
+                </span>
               </div>
               <div className="p-4 overflow-y-auto">
                 <div className="grid grid-cols-6 sm:grid-cols-8 gap-2">
@@ -851,11 +1235,57 @@ export const TestMode: React.FC<TestModeProps> = ({
                           isCurrent ? 'ring-2 ring-amber-400' : ''
                         }`}
                       >
-                        {q.qNo ?? q.id}
+                        {idx + 1}
                       </button>
                     );
                   })}
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Confirm Exit Modal */}
+        {confirmExitOpen && (
+          <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div
+              className={`max-w-md w-full rounded-md border p-6 shadow-2xl ${
+                darkMode
+                  ? 'bg-[#131824] border-[#263044] text-slate-100'
+                  : 'bg-[#fdfbf7] border-[#e6dfd1] text-slate-900'
+              }`}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-md bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                  <LogOut className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Exit CBT Exam?</h3>
+                  <p className="text-xs text-slate-400">
+                    Your current progress ({answeredCount}/{activeQuestions.length} answered) will not be submitted.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setConfirmExitOpen(false)}
+                  className={`px-4 py-2 rounded-md border text-sm font-medium cursor-pointer ${
+                    darkMode
+                      ? 'border-[#283349] text-slate-300 hover:bg-white/5'
+                      : 'border-[#d9d0be] text-slate-700 hover:bg-[#efe9dc]'
+                  }`}
+                >
+                  Continue Exam
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBackToSetup}
+                  className="px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer"
+                >
+                  Exit Exam
+                </button>
               </div>
             </div>
           </div>
@@ -1210,6 +1640,7 @@ export const TestMode: React.FC<TestModeProps> = ({
             darkMode={darkMode}
             mode="test"
             showAnswerInTest={true}
+                  displayNumber={currentIndex + 1}
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -1227,7 +1658,7 @@ export const TestMode: React.FC<TestModeProps> = ({
               Previous
             </button>
 
-            <span className="text-xs text-slate-400">Use ← / → keys to navigate</span>
+            <span className="hidden sm:inline text-xs text-slate-400">Use ← / → keys to navigate</span>
 
             <button
               type="button"
@@ -1289,7 +1720,7 @@ export const TestMode: React.FC<TestModeProps> = ({
                     isCurrent ? 'ring-2 ring-white/80' : ''
                   } ${isDimmed ? 'opacity-30' : ''}`}
                 >
-                  {q.qNo ?? q.id}
+                  {idx + 1}
                 </button>
               );
             })}

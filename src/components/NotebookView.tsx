@@ -74,10 +74,11 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {savedQuestions.map((q) => (
+          {savedQuestions.map((q, idx) => (
             <QuestionCard
               key={q.id}
               question={q}
+              displayNumber={idx + 1}
               selectedOption={attempts[q.id]}
               onSelectOption={onSelectOption}
               onClearAttempt={onClearAttempt}

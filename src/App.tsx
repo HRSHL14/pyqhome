@@ -602,10 +602,11 @@ export function App() {
               </div>
             ) : (
               <div className="space-y-4 pb-8">
-                {visibleQuestions.map((q) => (
+                {visibleQuestions.map((q, idx) => (
                   <QuestionCard
                     key={q.id}
                     question={q}
+                    displayNumber={idx + 1}
                     selectedOption={attempts[q.id]}
                     onSelectOption={handleSelectOption}
                     onClearAttempt={handleClearAttempt}

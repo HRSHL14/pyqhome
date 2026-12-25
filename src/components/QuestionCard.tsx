@@ -19,6 +19,8 @@ interface QuestionCardProps {
   mode?: 'practice' | 'test';
   showAnswerInTest?: boolean;
   searchQuery?: string;
+  /** Override displayed question number (e.g., 1..N sequentially inside CBT tests) */
+  displayNumber?: number;
 }
 
 function escapeRegExp(str: string): string {
@@ -62,6 +64,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
   mode = 'practice',
   showAnswerInTest = false,
   searchQuery,
+  displayNumber,
 }) => {
   const isAnswered = selectedOption !== undefined;
   const revealResult =
@@ -160,7 +163,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
       {/* Question Prompt */}
       <div className="mb-4 space-y-3 allow-select">
         <h3 className="text-[15px] sm:text-base font-semibold leading-relaxed">
-          <span className="text-amber-500 mr-1.5">Q{question.qNo ?? question.id}.</span>
+          <span className="text-amber-500 mr-1.5">Q{displayNumber ?? question.qNo ?? question.id}.</span>
           {highlightText(question.question, searchQuery, darkMode)}
         </h3>
 
@@ -216,7 +219,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = React.memo(({
             )}`}
             target="_blank"
             rel="noopener noreferrer"
-            className={`px-3 py-1.5 rounded-md text-xs font-medium border ${
+            className={`w-full sm:w-auto text-center px-3 py-2 sm:py-1.5 rounded-md text-xs font-medium border ${
               darkMode
                 ? 'bg-[#161c2a] border-[#263147] text-slate-200 hover:border-amber-500/50'
                 : 'bg-[#f7f3eb] border-[#d9d0be] text-slate-800 hover:border-amber-500'
